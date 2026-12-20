@@ -1,0 +1,27 @@
+/* Paste this block at the END of resources/css/app.css (keep the lines Breeze already put at the top) */
+
+body, body.font-sans { font-family: Manrope, ui-sans-serif, system-ui, sans-serif; background: #f1f5f9; }
+h1, h2, h3, .serif { font-family: Newsreader, Georgia, serif; letter-spacing: -.015em; }
+
+@layer components {
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; border:1px solid #cbd5e1; background:#fff; color:#1e293b; padding:.5rem 1rem; border-radius:.5rem; font-size:.875rem; font-weight:600; cursor:pointer; transition:border-color .15s, background .15s; }
+    .btn:hover { border-color:#64748b; }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-sm { padding:.375rem .75rem; font-size:.75rem; }
+    .btn-primary { background:#0f766e; border-color:#0f766e; color:#fff; }
+    .btn-primary:hover { background:#115e59; border-color:#115e59; }
+    .btn-danger { color:#be123c; }
+    .btn-danger:hover { border-color:#fb7185; }
+    .panel { background:#fff; border:1px solid #e2e8f0; border-radius:.75rem; }
+    .row { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; padding:1rem 1.25rem; border-bottom:1px solid #e2e8f0; }
+    .row:last-child { border-bottom:0; }
+    .input { width:100%; border:1px solid #cbd5e1; background:#fff; color:#0f172a; border-radius:.5rem; padding:.5rem .75rem; font-size:.875rem; }
+    .input:focus { outline:2px solid #0d9488; border-color:#0d9488; }
+    .label { display:block; margin-bottom:.25rem; font-size:.875rem; font-weight:600; color:#475569; }
+    .chip { border:1px solid #e2e8f0; background:#f8fafc; border-radius:9999px; padding:.125rem .625rem; font-size:.75rem; font-weight:600; color:#475569; }
+}
+
+@media print {
+    body { background: #fff !important; }
+    @page { size: A4 landscape; margin: 10mm; }
+}

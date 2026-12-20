@@ -1,0 +1,7 @@
+1- Import the dataBase
+
+2- npm install (for new users)
+
+3- npm run dev (seprate cmd)
+
+4- php artisan serve(seprate cmd)
