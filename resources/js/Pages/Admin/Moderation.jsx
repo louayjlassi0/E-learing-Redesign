@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
-import { AX_CSS, Backdrop, Board, Dock, FONTS, Fade, INK, useTilt } from '@/Components/AdminKit';
+import { AX_CSS, Backdrop, Board, FONTS, Fade, INK, useTilt } from '@/Components/AdminKit';
 
 const TONE = { course: '#C9F0EA', offer: '#FFC857' };
 
@@ -69,12 +69,6 @@ export default function Moderation({ courses, offers }) {
         }, 520);
     };
 
-    const dock = [
-        { label: 'Overview', href: route('admin.dashboard'), d: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-        { label: 'Users', href: route('admin.users'), d: 'M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z' },
-        { label: 'Course catalog', href: route('catalog.courses'), d: 'M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 19a2 2 0 0 0 2 2h12' },
-        { label: 'Internships', href: route('catalog.internships'), d: 'M4 8h16v11H4zM9 8V5h6v3' },
-    ];
     const tabs = [['all', 'All', total], ['courses', 'Courses', nc], ['offers', 'Offers', no]];
 
     return (
@@ -133,7 +127,6 @@ export default function Moderation({ courses, offers }) {
                     </Fade>
                 )}
             </div>
-            <Dock items={dock} />
         </AppLayout>
     );
 }

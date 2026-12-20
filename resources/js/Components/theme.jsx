@@ -200,13 +200,13 @@ function fillBehind(el) {
 }
 function contrastPass() {
     if (document.documentElement.dataset.theme !== 'dark') return;
+    document.querySelectorAll('[data-swc]').forEach((e) => e.removeAttribute('data-swc'));
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const els = new Set();
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        if (n.nodeValue.trim() && n.parentElement && !checked.has(n.parentElement)) els.add(n.parentElement);
+        if (n.nodeValue.trim() && n.parentElement) els.add(n.parentElement);
     }
     for (const el of els) {
-        checked.add(el);
         if (el.closest('script,style,svg,canvas')) continue;
         const cs = getComputedStyle(el);
         const fg = rgbaOf(cs.color), bg = fillBehind(el);
@@ -219,6 +219,7 @@ function contrastPass() {
 
 let timer = 0;
 let inlineTimer = 0;
+let contrastTimer = 0;
 function build() {
     let css = '';
     for (const sheet of document.styleSheets) {
@@ -231,7 +232,8 @@ function build() {
     if (!el) { el = document.createElement('style'); el.id = 'sw-dark'; document.head.appendChild(el); }
     if (el.textContent !== css + EXTRA) el.textContent = css + EXTRA;
     scanInline();
-    contrastPass();
+    clearTimeout(contrastTimer);
+    contrastTimer = setTimeout(contrastPass, 900);
 }
 
 function schedule() {
@@ -278,7 +280,7 @@ function apply(mode) {
     document.documentElement.dataset.theme = mode;
     try { window.localStorage.setItem(KEY, mode); } catch { /* ignore */ }
     window.dispatchEvent(new CustomEvent('stepwise-theme', { detail: mode }));
-    if (mode === 'dark') requestAnimationFrame(() => { scanInline(); contrastPass(); });
+    if (mode === 'dark') { scanInline(); clearTimeout(contrastTimer); contrastTimer = setTimeout(contrastPass, 1100); }
 }
 
 /** Switches theme with the circular takeover starting at (x, y). */
@@ -325,7 +327,7 @@ export function useTheme() {
         window.addEventListener('stepwise-theme', on);
         const mo = new MutationObserver((list) => {
             if (list.some((r) => [...r.addedNodes, ...r.removedNodes].some((n) => n.nodeName === 'STYLE' && !String(n.id).startsWith('sw-dark')))) schedule();
-            else { clearTimeout(inlineTimer); inlineTimer = setTimeout(() => { scanInline(); contrastPass(); }, 150); }
+            else { clearTimeout(inlineTimer); inlineTimer = setTimeout(scanInline, 150); clearTimeout(contrastTimer); contrastTimer = setTimeout(contrastPass, 900); }
         });
         mo.observe(document.head, { childList: true });
         mo.observe(document.body, { childList: true, subtree: true });

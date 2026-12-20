@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\Course;
 use App\Models\Internship;
 use App\Models\User;
+use App\Support\AdminDashboardData;
 use App\Support\Notifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -28,6 +29,7 @@ class AdminController extends Controller
                 'waiting' => Course::where('status', 'pending')->count() + Internship::where('status', 'pending')->count(),
             ],
             'perCourse' => $perCourse,
+            ...AdminDashboardData::extras(),
         ]);
     }
 

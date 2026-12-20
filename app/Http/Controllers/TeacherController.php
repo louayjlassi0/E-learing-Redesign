@@ -10,6 +10,7 @@ use App\Models\Lesson;
 use App\Models\QuizQuestion;
 use App\Models\User;
 use App\Support\Notifier;
+use App\Support\TeacherDashboardData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -56,6 +57,7 @@ class TeacherController extends Controller
                 'pending' => $pending->count(),
             ],
             'pending' => $pending->map(fn ($a) => $this->applicationRow($a))->values(),
+            ...TeacherDashboardData::extras($user),
         ]);
     }
 

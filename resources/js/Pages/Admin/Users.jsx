@@ -3,7 +3,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Avatar } from '@/Components/UI';
 import { CountUp } from '@/Components/StudentKit';
-import { AX_CSS, Backdrop, Board, Dock, FONTS, Fade, INK, useTilt } from '@/Components/AdminKit';
+import { AX_CSS, Backdrop, Board, FONTS, Fade, INK, useTilt } from '@/Components/AdminKit';
 
 const ROLES = ['student', 'teacher', 'admin'];
 const ROLE_NOTE = { student: 'Learn and apply', teacher: 'Teach and post offers', admin: 'Review and manage' };
@@ -51,12 +51,6 @@ export default function Users({ users }) {
     const suspended = users.filter((u) => u.status !== 'active').length;
     const shown = users.filter((u) => (role === 'all' || u.role === role) && `${u.name} ${u.email}`.toLowerCase().includes(q.trim().toLowerCase()));
 
-    const dock = [
-        { label: 'Add a user (N)', run: () => setOpen(true), d: 'M12 5v14M5 12h14' },
-        { label: 'Overview', href: route('admin.dashboard'), d: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
-        { label: 'Review queue', href: route('admin.moderation'), d: 'M5 12l5 5 9-10' },
-        { label: 'Search (/)', run: () => search.current?.focus(), d: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5' },
-    ];
 
     return (
         <AppLayout title="Users" bare backdrop={<Backdrop />}>
@@ -118,8 +112,6 @@ export default function Users({ users }) {
                     <Fade><div className="us-none"><h3>No one found</h3><p>Try another name, or clear the role filter.</p></div></Fade>
                 )}
             </div>
-
-            <Dock items={dock} />
 
             <div className={`us-drawer${open ? ' open' : ''}`} aria-hidden={!open}>
                 <div className="scrim" onClick={() => setOpen(false)} />
