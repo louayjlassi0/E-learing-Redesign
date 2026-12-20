@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title') · {{ config('app.name', 'Atrium') }}</title>
+    <title>@yield('title') · {{ config('app.name', 'Stepwise') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
     <style>
@@ -25,7 +25,7 @@
 </head>
 <body>
 <main class="sky">
-    <a class="brand" href="{{ url('/') }}"><span>A</span>{{ config('app.name', 'Atrium') }}</a>
+    <a class="brand" href="{{ url('/') }}"><span>S</span>{{ config('app.name', 'Stepwise') }}</a>
     <div class="center">
         <p class="code">@yield('code')</p>
         <h1><span>@yield('title')</span></h1>

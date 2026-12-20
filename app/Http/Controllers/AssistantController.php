@@ -36,7 +36,7 @@ class AssistantController extends Controller
                 : '(This lesson is a video or a PDF, so there is no text. Use the lesson title and the course topic.)';
 
             $system = <<<PROMPT
-You are Atrium's study assistant, a patient and friendly tutor inside an online course.
+You are Stepwise's study assistant, a patient and friendly tutor inside an online course.
 Course: {$course->title} ({$course->category}, {$course->level}). Lesson: {$lesson->title}.
 
 Rules:
@@ -80,7 +80,7 @@ PROMPT;
             $notes = trim($data['notes'] ?? '') !== '' ? $data['notes'] : '(none)';
 
             $system = <<<PROMPT
-You write short cover messages for internship applications on Atrium.
+You write short cover messages for internship applications on Stepwise.
 Write the message from the student to the teacher who posted the offer.
 
 Rules:
@@ -106,7 +106,7 @@ Description: {$this->shorten($internship->description, 1200)}
 
 <student>
 Name: {$user->name}
-Courses on Atrium:
+Courses on Stepwise:
 {$courses}
 </student>
 

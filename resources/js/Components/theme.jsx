@@ -129,6 +129,8 @@ function prefix(selector) {
 
 function ruleCss(rule) {
     if (rule.type === 1) {
+        // Rules written by hand for dark mode are already final; do not recolour them.
+        if (rule.selectorText && rule.selectorText.trim().startsWith(SEL)) return '';
         const decls = [];
         const parts = splitTop(rule.style.cssText, ';');
         // A rule that paints a light or mid-tone fill keeps its dark text so it stays readable.
@@ -162,7 +164,7 @@ let inlineId = 0;
 function scanInline() {
     let css = '';
     document.querySelectorAll('[style*="#"],[style*="rgb"]').forEach((el) => {
-        if (el.dataset.swd) return;
+        if (el.dataset.swd || el.closest('[data-sw-keep]')) return;
         const out = [];
         for (const d of splitTop(el.getAttribute('style') || '', ';')) {
             const i = d.indexOf(':');
@@ -261,6 +263,8 @@ export const THEME_CSS = `
 ::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:2}
 .tg{position:relative;display:inline-grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:999px;border:1px solid currentColor;
   background:transparent;color:inherit;cursor:pointer;overflow:hidden;transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .3s;opacity:.9}
+.tg.tg-nav{color:#fff!important;background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.55)!important;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
+.tg.tg-nav:hover{background:rgba(255,255,255,.3)!important}
 .tg:hover{transform:rotate(14deg) scale(1.08);background:rgba(127,127,127,.18)}
 .tg svg{position:absolute;width:1.1rem;height:1.1rem;transition:transform .6s cubic-bezier(.3,1.4,.5,1),opacity .35s}
 .tg .sun{transform:rotate(0) scale(1)}.tg .moon{transform:rotate(-90deg) scale(.3);opacity:0}

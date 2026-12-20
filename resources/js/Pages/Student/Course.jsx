@@ -87,7 +87,7 @@ export default function Course({ course, lessons, progress, nextId, questions })
             <div className="mc-tiles">
                 {tiles.map(([l, v, b, c], i) => (
                     <Rv key={l} delay={i * 70}>
-                        <div className="mc-tile" style={{ background: b, color: c }}><span>{l}</span><b>{v}</b><i /></div>
+                        <div className="mc-tile" data-sw-keep="" style={{ background: b, color: c }}><span>{l}</span><b>{v}</b><i /></div>
                     </Rv>
                 ))}
             </div>

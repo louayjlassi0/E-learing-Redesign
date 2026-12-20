@@ -8,7 +8,7 @@ const COPY = {
     403: { title: 'No access', text: 'You do not have permission to open this page. Try your dashboard or sign in with another account.', bubble: 'Locked door!' },
     419: { title: 'Page expired', text: 'Your session expired. Refresh the page and try again.', bubble: 'Too slow!' },
     500: { title: 'Something went wrong', text: 'It is on our side. Please try again in a moment.', bubble: 'Oops, our bad.' },
-    503: { title: 'Back in a moment', text: 'Atrium is being updated. Please come back in a few minutes.', bubble: 'Be right back!' },
+    503: { title: 'Back in a moment', text: 'Stepwise is being updated. Please come back in a few minutes.', bubble: 'Be right back!' },
 };
 
 export default function Error({ status }) {

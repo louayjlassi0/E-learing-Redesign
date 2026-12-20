@@ -29,8 +29,8 @@ class Notice extends Notification
             ->subject($this->title)
             ->greeting('Hello ' . $notifiable->name . ',')
             ->line($this->body)
-            ->action('Open in Atrium', $this->url)
-            ->line('You receive this email because of your activity on Atrium.');
+            ->action('Open in Stepwise', $this->url)
+            ->line('You receive this email because of your activity on Stepwise.');
     }
 
     public function toArray(object $notifiable): array

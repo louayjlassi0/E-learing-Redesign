@@ -24,7 +24,7 @@ function Btn({ href, children, tone = 'dark', method, as }) {
 /** One 3D slab built from CSS faces (top + four sides). */
 function Slab({ i, top, side, dark }) {
     return (
-        <div className="sd-slab" style={{ '--i': i, '--top': top, '--side': side, '--dark': dark }}>
+        <div className="sd-slab" data-sw-keep="" style={{ '--i': i, '--top': top, '--side': side, '--dark': dark }}>
             <i className="t" /><i className="f" /><i className="b" /><i className="l" /><i className="r" />
         </div>
     );
@@ -275,7 +275,49 @@ function SecTitle({ no, label, title, link }) {
     );
 }
 
-export default function Dashboard({ stats, enrolled, courses, offers, applications }) {
+/* Optional prop (the page works without it):
+     activity: { days: [{ label, count }] (last 7 days, oldest first), streak: number }   lessons you completed per day */
+function Week({ activity }) {
+    const [ref, seen] = useSeen(0.25);
+    const days = activity.days;
+    const max = Math.max(1, ...days.map((d) => d.count));
+    const total = days.reduce((n, d) => n + d.count, 0);
+    return (
+        <Rv className="sd-card sv-week">
+            <div className="sd-cardhead"><h3>This week</h3><span>{total} lesson{total === 1 ? '' : 's'}</span></div>
+            <div className="sv-streak">
+                <span className="sv-flame" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 2c1 3.5-1.5 5-1.5 7.5A2.5 2.5 0 0 0 13 12c0-1.3.7-2 1.5-3C17 11 18 13 18 15.5a6 6 0 0 1-12 0C6 11 10 9.5 12 2z" fill="currentColor" /></svg>
+                </span>
+                <div><b><CountUp value={activity.streak || 0} /></b><small>{activity.streak === 1 ? 'day streak' : 'day streak'}</small></div>
+                <p>{activity.streak ? 'Keep it going, one short lesson is enough.' : 'Finish a lesson today to start a streak.'}</p>
+            </div>
+            <div className="sv-days" ref={ref}>
+                {days.map((d, i) => (
+                    <div key={d.label + i} className={cx('sv-day', i === days.length - 1 && 'now', d.count > 0 && 'on')}>
+                        <span><i style={{ height: seen ? `${d.count ? Math.max(14, (d.count / max) * 100) : 6}%` : '0%', transitionDelay: `${i * 70}ms` }} /></span>
+                        <small>{d.label}</small>
+                    </div>
+                ))}
+            </div>
+        </Rv>
+    );
+}
+
+function TipCard() {
+    const [i, setI] = useState(() => new Date().getDate() % TIPS.length);
+    const [t, d] = TIPS[i];
+    return (
+        <Rv className="sd-card sv-tip">
+            <div className="sd-cardhead"><h3>Study tip</h3><span>{String(i + 1).padStart(2, '0')}/{String(TIPS.length).padStart(2, '0')}</span></div>
+            <p key={i} className="sv-tip-t">{t}</p>
+            <small key={`s${i}`}>{d}</small>
+            <div className="sv-dots">{TIPS.map((_, n) => <button key={n} onClick={() => setI(n)} aria-label={`Tip ${n + 1}`} className={n === i ? 'on' : ''} />)}</div>
+        </Rv>
+    );
+}
+
+export default function Dashboard({ stats, enrolled, courses, offers, applications, activity = null }) {
     const user = usePage().props.auth.user;
     const first = (user.name || '').split(' ')[0];
     const resume = enrolled.find((c) => c.progress < 100) || enrolled[0];
@@ -375,21 +417,14 @@ export default function Dashboard({ stats, enrolled, courses, offers, applicatio
                 </div>
 
                 <div className="sd-colR">
-                    <Rv className="sd-card">
-                        <div className="sd-cardhead"><h3>Study tips</h3></div>
-                        <ul className="sd-tips">
-                            {TIPS.map(([t, d], i) => <li key={t}><b>{String(i + 1).padStart(2, '0')}</b><div><p>{t}</p><small>{d}</small></div></li>)}
-                        </ul>
-                    </Rv>
-
-                    <Rv className="sd-card sd-navy">
-                        <div className="sd-cardhead"><h3>Quick links</h3></div>
-                        <div className="sd-quick">
-                            {[['book', 'My courses', route('student.courses')], ['file', 'Applications', route('student.applications')], ['briefcase', 'Internships', route('catalog.internships')], ['user', 'Profile', route('profile.edit')]].map(([ic, label, href], i) => (
-                                <Link key={label} href={href} className="q"><span style={{ animationDelay: `${i * -0.8}s` }}><QIcon n={ic} /></span>{label}</Link>
-                            ))}
-                        </div>
-                    </Rv>
+                    {activity ? <Week activity={activity} /> : (
+                        <Rv className="sd-card">
+                            <div className="sd-cardhead"><h3>Study tips</h3></div>
+                            <ul className="sd-tips">
+                                {TIPS.slice(0, 3).map(([t, d], i) => <li key={t}><b>{String(i + 1).padStart(2, '0')}</b><div><p>{t}</p><small>{d}</small></div></li>)}
+                            </ul>
+                        </Rv>
+                    )}
 
                     <Rv className="sd-card">
                         <div className="sd-cardhead"><h3>Applications</h3><Link href={route('student.applications')} className="sd-more">See all <Arrow /></Link></div>
@@ -401,6 +436,8 @@ export default function Dashboard({ stats, enrolled, courses, offers, applicatio
                             </Link>
                         )) : <Empty title="No applications yet" text="Apply to an internship and follow it here." />}
                     </Rv>
+
+                    {activity && <TipCard />}
                 </div>
             </section>
 
@@ -752,4 +789,39 @@ const CSS = `
   .sd-pan b{font-size:4rem}
 }
 @media (prefers-reduced-motion:reduce){.sd-rv{opacity:1;transform:none;transition:none}.sd-ticker .track,.sd-quick .q span,.sd-next .big{animation:none}.sd-ribbon path{animation:none;stroke-dashoffset:0}}
+
+.sd-stats>*{min-height:0}.sd-stats .sd-tiltwrap>*{padding-top:1rem;padding-bottom:1.1rem}
+.sd-grid2{align-items:stretch}.sd-colL,.sd-colR{align-content:start}
+.sv-week{padding:1.3rem 1.4rem 1.2rem}
+.sv-streak{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:.8rem;margin:.6rem 0 1.1rem;padding:.8rem .95rem;border-radius:1.1rem;background:linear-gradient(120deg,#FFF1D0,#FFE0A3)}
+.sv-flame{display:grid;place-items:center;width:2.6rem;height:2.6rem;border-radius:50%;background:#14173A;color:#FFC857;animation:sv-flick 2.4s ease-in-out infinite}.sv-flame svg{width:1.4rem;height:1.4rem}
+@keyframes sv-flick{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.1) rotate(3deg)}}
+.sv-streak b{font:400 2.4rem/1 'Instrument Serif',Georgia,serif;color:#14173A;display:block}.sv-streak small{font:600 .62rem 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em;color:#8A5A00}
+.sv-streak p{margin:0;font-size:.78rem;line-height:1.35;color:#5A4200}
+.sv-days{display:flex;gap:.5rem;height:7.5rem;align-items:flex-end}
+.sv-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:.4rem;height:100%}
+.sv-day>span{flex:1;width:100%;display:flex;align-items:flex-end;border-radius:.7rem;background:rgba(20,23,58,.05);overflow:hidden}
+.sv-day i{display:block;width:100%;border-radius:.7rem;background:#C9C7FA;transition:height .9s cubic-bezier(.2,.8,.2,1)}
+.sv-day.on i{background:#4B45E8}.sv-day.now i{background:#2EC4B6}
+.sv-day small{font:600 .6rem 'JetBrains Mono',monospace;color:#5A5E80;text-transform:uppercase}.sv-day.now small{color:#0F7A71}
+.sv-tip{padding:1.3rem 1.4rem}.sv-tip-t{margin:.7rem 0 .2rem;font:400 1.6rem/1.15 'Instrument Serif',Georgia,serif;color:#14173A;animation:sv-in .5s ease both}
+.sv-tip small{display:block;font-size:.8rem;color:#5A5E80;animation:sv-in .5s .05s ease both}
+@keyframes sv-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sv-dots{display:flex;gap:.4rem;margin-top:.9rem}.sv-dots button{width:.45rem;height:.45rem;border-radius:99px;border:0;background:rgba(20,23,58,.2);cursor:pointer;padding:0;transition:width .3s,background .3s}.sv-dots button.on{width:1.5rem;background:#4B45E8}
+@media (prefers-reduced-motion:reduce){.sv-flame{animation:none}}
+.sd-tilt3{padding:1.1rem 1.3rem 1.2rem}.sd-tilt3 b{font-size:3.4rem;margin-top:.55rem}.sd-tilt3 small{margin-top:.55rem}
+
+html[data-theme="dark"] .sv-days .sv-day>span{background:rgba(255,255,255,.09)!important}
+html[data-theme="dark"] .sv-days .sv-day i{background:#7D78F5!important}
+html[data-theme="dark"] .sv-days .sv-day.on i{background:#8F8AFF!important}
+html[data-theme="dark"] .sv-days .sv-day.now i{background:#2EC4B6!important}
+html[data-theme="dark"] .sv-days .sv-day small{color:#A9AED6!important}
+html[data-theme="dark"] .sv-days .sv-day.now small{color:#5FE0D3!important}
+html[data-theme="dark"] .sv-dots button{background:rgba(255,255,255,.28)!important}
+html[data-theme="dark"] .sv-dots button.on{background:#FFC857!important}
+html[data-theme="dark"] .sd-quote .dots button{background:rgba(255,255,255,.4)!important}
+html[data-theme="dark"] .sd-quote .dots button.on{background:#FFC857!important}
+html[data-theme="dark"] .sd-cats .cat:not(:first-child){color:#0E1230!important}
+html[data-theme="dark"] .sd-cats .cat:first-child{color:#fff!important}
+html[data-theme="dark"] .sd-cats .cat:nth-child(3){background:#FF8FA3!important}
 `;

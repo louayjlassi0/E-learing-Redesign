@@ -109,7 +109,7 @@ export default function PublicLayout({ children, footer = true }) {
                     </nav>
 
                     <div className="flex items-center gap-2">
-                        <ThemeToggle className="text-white/85" />
+                        <ThemeToggle className="tg-nav" />
                         {!auth.user && (
                             <Link
                                 href={route('login')}

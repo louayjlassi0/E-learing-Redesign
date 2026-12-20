@@ -79,7 +79,7 @@ export function Backdrop() {
 
 export function Slab({ i, top, side, dark }) {
     return (
-        <div className="mc-slab" style={{ '--i': i, '--top': top, '--side': side, '--dark': dark }}>
+        <div className="mc-slab" data-sw-keep="" style={{ '--i': i, '--top': top, '--side': side, '--dark': dark }}>
             <i className="t" /><i className="f" /><i className="b" /><i className="l" /><i className="r" />
         </div>
     );

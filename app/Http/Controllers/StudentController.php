@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\Internship;
 use App\Models\Lesson;
 use App\Support\Notifier;
+use App\Support\StudentDashboardData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -32,6 +33,7 @@ class StudentController extends Controller
             ->latest()->take(3)->get();
 
         return Inertia::render('Student/Dashboard', [
+            ...StudentDashboardData::extras($user),
             'stats' => [
                 'courses' => $enrolled->count(),
                 'progress' => $enrolled->count() ? (int) round($enrolled->avg('pivot.progress')) : 0,

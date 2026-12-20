@@ -561,4 +561,8 @@ const CSS = `
 .tdv-q>:first-child{flex:none;width:2.25rem;height:2.25rem;border-radius:50%}
 .tdv-bars{height:15rem}
 .tdv-ring text{fill:#14173A}
+
+html[data-theme="dark"] .tdv-bars .tdv-bar span{background:#7D78F5}
+html[data-theme="dark"] .tdv-bars .tdv-bar.now span{background:#2EC4B6}
+html[data-theme="dark"] .tdv-bar em,html[data-theme="dark"] .tdv-bar small{opacity:.85}
 `;

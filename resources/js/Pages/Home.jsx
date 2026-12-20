@@ -74,7 +74,7 @@ function useInk(rootRef, canvasRef) {
         const resize = () => {
             vw = window.innerWidth; vh = window.innerHeight;
             const cap = vw < 768 ? 1.25 : 1.5;                      // cap pixel ratio, less on phones
-            dpr = Math.min(window.devicePixelRatio || 1, cap) * quality;
+            dpr = Math.max(Math.min(window.devicePixelRatio || 1, 1), Math.min(window.devicePixelRatio || 1, cap) * quality);   // never below 1x, or lines go soft
             cv.width = Math.round(vw * dpr);
             cv.height = Math.round(vh * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -98,12 +98,34 @@ function useInk(rootRef, canvasRef) {
 
         /* The trail: a thin path that draws itself as you scroll, with a glowing head,
            and numbered stops that light up once you have passed them. Same idea as the product: steps. */
-        const STOPS = [245, 175, 345, 40];
+        const STOPS = [245, 175, 300, 345, 400];
         const hue = (u) => {
             const x = clamp(u) * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x));
             return STOPS[i] + (STOPS[i + 1] - STOPS[i]) * (x - i);
         };
         const col = (u, dark, al = 1) => `hsla(${hue(u).toFixed(0)},${dark ? 88 : 76}%,${dark ? 68 : 56}%,${al})`;
+
+        /* The trail is not a line any more. A paper plane flies the route as you scroll and sheds a drift of
+           stardust (diamonds, sparks, rings) that spreads out and fades behind it. The seven stops are little
+           step-slabs, the same shape as the logo: they pop up and stack their colour as the plane reaches them. */
+        const STEPS = 7;
+        const rope = { x: new Float32Array(34), y: new Float32Array(34), t: 0, ready: false };
+        const reachAt = new Float32Array(STEPS + 1).fill(-1);
+        const pdiamond = (x, y, r) => { ctx.beginPath(); ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); };
+        const pspark = (x, y, r) => {
+            ctx.beginPath();
+            ctx.moveTo(x, y - r * 1.8); ctx.quadraticCurveTo(x, y, x + r * 1.8, y);
+            ctx.quadraticCurveTo(x, y, x, y + r * 1.8); ctx.quadraticCurveTo(x, y, x - r * 1.8, y);
+            ctx.quadraticCurveTo(x, y, x, y - r * 1.8); ctx.fill();
+        };
+        const slab = (x, y, w, u, dark, alpha) => {
+            const h = w * 0.58, t = w * 0.32;
+            const top = col(u, dark, alpha), L = `hsla(${hue(u).toFixed(0)},${dark ? 80 : 70}%,${dark ? 52 : 42}%,${alpha})`, R = `hsla(${hue(u).toFixed(0)},${dark ? 80 : 70}%,${dark ? 40 : 33}%,${alpha})`;
+            ctx.fillStyle = L; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h + t); ctx.lineTo(x - w, y + t); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = R; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h + t); ctx.lineTo(x + w, y + t); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h); ctx.lineTo(x - w, y); ctx.closePath(); ctx.fill();
+            ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.stroke();
+        };
 
         const draw = (poly, headCount, base, dark, time) => {
             const total = poly.length / 2;
@@ -112,93 +134,104 @@ function useInk(rootRef, canvasRef) {
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
 
-            // guide: the road ahead, as faint dots
-            ctx.save();
-            ctx.setLineDash([1, lw * 3.4]);
-            ctx.lineWidth = lw * 0.8;
-            ctx.strokeStyle = dark ? 'rgba(246,239,221,.3)' : 'rgba(20,23,58,.22)';
-            ctx.beginPath();
-            ctx.moveTo(poly[0], poly[1]);
-            for (let k = 1; k < total; k++) ctx.lineTo(poly[k * 2], poly[k * 2 + 1]);
-            ctx.stroke();
-            ctx.restore();
-
-            if (n >= 2) {
-                const CH = 6;
-                // soft glow under the trail, then the coloured core
-                for (let pass = 0; pass < 2; pass++) {
-                    for (let i = 1; i < n; i += CH) {
-                        const u = i / total;
-                        const taper = Math.min(1, 0.2 + (i / n) * 3.2);
-                        ctx.beginPath();
-                        ctx.moveTo(poly[(i - 1) * 2], poly[(i - 1) * 2 + 1]);
-                        const end = Math.min(n - 1, i + CH - 1);
-                        for (let k = i; k <= end; k++) ctx.lineTo(poly[k * 2], poly[k * 2 + 1]);
-                        ctx.lineWidth = pass === 0 ? lw * 3.4 * taper : lw * taper;
-                        ctx.strokeStyle = col(u, dark, pass === 0 ? 0.13 : 1);
-                        ctx.stroke();
-                    }
-                }
-            }
-
-            // stops along the way
-            const STEPS = 7;
+            // 1. the seven step-slabs
             for (let s = 1; s <= STEPS; s++) {
                 const idx = Math.min(total - 1, Math.round((s / (STEPS + 1)) * total));
                 const x = poly[idx * 2], y = poly[idx * 2 + 1];
-                const done = idx < n;
                 const u = idx / total;
-                ctx.beginPath();
-                ctx.arc(x, y, done ? lw * 2.3 : lw * 1.7, 0, Math.PI * 2);
-                if (done) {
-                    ctx.fillStyle = dark ? '#14173A' : '#FBF6EA';
-                    ctx.fill();
-                    ctx.lineWidth = lw * 0.9;
-                    ctx.strokeStyle = col(u, dark);
-                    ctx.stroke();
-                    // little tick
-                    ctx.beginPath();
-                    ctx.moveTo(x - lw * 0.9, y + lw * 0.05);
-                    ctx.lineTo(x - lw * 0.25, y + lw * 0.75);
-                    ctx.lineTo(x + lw * 1.0, y - lw * 0.7);
-                    ctx.lineWidth = lw * 0.55;
-                    ctx.strokeStyle = col(u, dark);
-                    ctx.stroke();
-                } else {
-                    ctx.lineWidth = lw * 0.5;
-                    ctx.strokeStyle = dark ? 'rgba(246,239,221,.35)' : 'rgba(20,23,58,.3)';
-                    ctx.stroke();
+                const done = idx < n;
+                const w = lw * 4.2;
+                if (!done) {
+                    reachAt[s] = -1;
+                    // an empty socket where the step will land
+                    ctx.beginPath(); ctx.moveTo(x, y - w * 0.58); ctx.lineTo(x + w, y); ctx.lineTo(x, y + w * 0.58); ctx.lineTo(x - w, y); ctx.closePath();
+                    ctx.setLineDash([lw * 0.9, lw * 1.1]); ctx.lineWidth = Math.max(1.2, lw * 0.3);
+                    ctx.strokeStyle = dark ? 'rgba(246,239,221,.32)' : 'rgba(20,23,58,.28)'; ctx.stroke(); ctx.setLineDash([]);
+                    continue;
+                }
+                if (reachAt[s] < 0) reachAt[s] = time;
+                const age = time - reachAt[s];
+                const k = Math.min(1, age / 0.7);
+                const pop = k < 1 ? 1 + Math.sin(k * Math.PI) * 0.35 - (1 - k) * (1 - k) * 0.9 : 1;      // spring up from nothing
+                const bob = Math.sin(time * 1.5 + s * 1.3) * lw * 0.45;
+                // ground shadow + landing ripple
+                ctx.fillStyle = dark ? 'rgba(0,0,0,.28)' : 'rgba(20,23,58,.12)';
+                ctx.beginPath(); ctx.ellipse(x, y + w * 0.55, w * 0.9 * pop, w * 0.3 * pop, 0, 0, Math.PI * 2); ctx.fill();
+                if (age < 1.1) {
+                    ctx.beginPath(); ctx.ellipse(x, y + w * 0.2, w * (1 + age * 2.2), w * (0.58 + age * 1.2), 0, 0, Math.PI * 2);
+                    ctx.lineWidth = lw * 0.4; ctx.strokeStyle = col(u, dark, (1 - age / 1.1) * 0.6); ctx.stroke();
+                }
+                slab(x, y - w * 0.5 * pop + bob, w * Math.max(0.05, pop), u, dark, 1);
+                // a tick on the top face
+                if (k > 0.6) {
+                    const ty = y - w * 0.5 + bob;
+                    ctx.beginPath(); ctx.moveTo(x - lw * 1.0, ty); ctx.lineTo(x - lw * 0.25, ty + lw * 0.6); ctx.lineTo(x + lw * 1.1, ty - lw * 0.7);
+                    ctx.lineWidth = lw * 0.55; ctx.strokeStyle = '#fff'; ctx.stroke();
                 }
             }
 
-            // the head: a bright spark with a few orbiting glints
-            if (n >= 2) {
-                const hx = poly[(n - 1) * 2], hy = poly[(n - 1) * 2 + 1];
-                const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, lw * 7);
-                g.addColorStop(0, col(n / total, dark, 0.55));
-                g.addColorStop(1, col(n / total, dark, 0));
-                ctx.fillStyle = g;
-                ctx.beginPath();
-                ctx.arc(hx, hy, lw * 7, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(hx, hy, lw * 1.7, 0, Math.PI * 2);
-                ctx.fillStyle = '#fff';
-                ctx.fill();
-                ctx.lineWidth = lw * 0.7;
-                ctx.strokeStyle = col(n / total, dark);
-                ctx.stroke();
-                if (!lowPower) {
-                    for (let g2 = 0; g2 < 5; g2++) {
-                        const ang = time * (1.1 + g2 * 0.17) + g2 * 1.26;
-                        const rr = lw * (3.2 + (g2 % 3) * 1.3);
-                        ctx.beginPath();
-                        ctx.arc(hx + Math.cos(ang) * rr, hy + Math.sin(ang) * rr, lw * (0.32 + (g2 % 2) * 0.18), 0, Math.PI * 2);
-                        ctx.fillStyle = col((n / total) + g2 * 0.08, dark, 0.9);
-                        ctx.fill();
-                    }
+            // 2. the graduation-cap cord: a golden string pulled along by its tassel
+            if (n < 3) { rope.ready = false; return; }
+            const hx = poly[(n - 1) * 2], hy = poly[(n - 1) * 2 + 1];
+            const dt = Math.min(0.05, Math.max(0.001, time - rope.t)); rope.t = time;
+            const SEG = Math.max(9, lw * 3.3), N = rope.x.length;
+            if (!rope.ready || Math.hypot(hx - rope.x[0], hy - rope.y[0]) > 700) {
+                for (let i = 0; i < N; i++) {
+                    const k = Math.max(0, n - 1 - i * 3);
+                    rope.x[i] = poly[k * 2]; rope.y[i] = poly[k * 2 + 1];
                 }
+                rope.ready = true;
             }
+            // the tassel end eases toward the head, the rest follow the leader with a little weight and sway
+            rope.x[0] += (hx - rope.x[0]) * Math.min(1, dt * 14);
+            rope.y[0] += (hy - rope.y[0]) * Math.min(1, dt * 14);
+            for (let i = 1; i < N; i++) {
+                rope.y[i] += dt * 70 * (0.3 + i / N);                         // gravity, stronger toward the free end
+                rope.x[i] += Math.sin(time * 1.7 + i * 0.55) * dt * 9 * (i / N);
+                let dx = rope.x[i] - rope.x[i - 1], dy = rope.y[i] - rope.y[i - 1];
+                const d = Math.hypot(dx, dy) || 1;
+                const px = rope.x[i - 1] + (dx / d) * SEG, py = rope.y[i - 1] + (dy / d) * SEG;
+                rope.x[i] += (px - rope.x[i]) * Math.min(1, dt * 22);
+                rope.y[i] += (py - rope.y[i]) * Math.min(1, dt * 22);
+            }
+            const curve = () => {
+                ctx.beginPath();
+                ctx.moveTo(rope.x[N - 1], rope.y[N - 1]);
+                for (let i = N - 2; i >= 1; i--) ctx.quadraticCurveTo(rope.x[i], rope.y[i], (rope.x[i] + rope.x[i - 1]) / 2, (rope.y[i] + rope.y[i - 1]) / 2);
+                ctx.lineTo(rope.x[0], rope.y[0]);
+            };
+            // shadow, cord, twist
+            ctx.save(); ctx.translate(lw * 0.5, lw * 1.2);
+            ctx.lineWidth = lw * 1.05; ctx.strokeStyle = dark ? 'rgba(0,0,0,.28)' : 'rgba(20,23,58,.14)'; curve(); ctx.stroke(); ctx.restore();
+            const cg = ctx.createLinearGradient(rope.x[N - 1], rope.y[N - 1], rope.x[0], rope.y[0]);
+            cg.addColorStop(0, 'rgba(255,185,56,0)'); cg.addColorStop(0.35, 'rgba(255,185,56,.9)'); cg.addColorStop(1, '#FFC24A');
+            ctx.lineWidth = lw * 1.05; ctx.strokeStyle = cg; curve(); ctx.stroke();
+            ctx.save(); ctx.setLineDash([lw * 0.55, lw * 0.75]); ctx.lineDashOffset = 0;
+            ctx.lineWidth = lw * 0.5; ctx.strokeStyle = 'rgba(176,102,0,.75)'; curve(); ctx.stroke(); ctx.restore();
+
+            // the tassel: knot, band and a fringe that swings with the motion
+            const ddx = rope.x[0] - rope.x[2], ddy = rope.y[0] - rope.y[2];
+            const dl = Math.hypot(ddx, ddy) || 1;
+            const dirx = ddx / dl, diry = ddy / dl;
+            const bAng = Math.atan2(diry, dirx);
+            const kx = hx + dirx * lw * 0.6, ky = hy + diry * lw * 0.6;
+            const glow = ctx.createRadialGradient(kx, ky, 0, kx, ky, lw * 9);
+            glow.addColorStop(0, 'rgba(255,185,56,.35)'); glow.addColorStop(1, 'rgba(255,185,56,0)');
+            ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(kx, ky, lw * 9, 0, Math.PI * 2); ctx.fill();
+            const FR = 13, FL = lw * 8.6;
+            for (let f = 0; f < FR; f++) {
+                const t = f / (FR - 1) - 0.5;
+                const ang = bAng + t * 0.95 + Math.sin(time * 3.2 + f * 0.7) * 0.08;
+                const sx = kx + Math.cos(bAng) * lw * 1.6, sy = ky + Math.sin(bAng) * lw * 1.6;
+                const ex = sx + Math.cos(ang) * FL, ey = sy + Math.sin(ang) * FL + lw * 0.8;
+                const cx = sx + Math.cos(ang) * FL * 0.55 + Math.sin(time * 2.6 + f) * lw * 0.6, cy = sy + Math.sin(ang) * FL * 0.55 + lw * 0.5;
+                ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, ex, ey);
+                ctx.lineWidth = lw * 0.5; ctx.strokeStyle = f % 2 ? '#FFB938' : '#FFD27A'; ctx.stroke();
+            }
+            ctx.beginPath(); ctx.arc(kx, ky, lw * 1.3, 0, Math.PI * 2); ctx.fillStyle = '#FFB938'; ctx.fill();
+            ctx.lineWidth = lw * 0.4; ctx.strokeStyle = '#B06600'; ctx.stroke();
+            const bx = kx + Math.cos(bAng) * lw * 1.5, by = ky + Math.sin(bAng) * lw * 1.5;
+            ctx.beginPath(); ctx.arc(bx, by, lw * 0.75, 0, Math.PI * 2); ctx.fillStyle = '#E2920C'; ctx.fill();
         };
 
         const loop = (now) => {
@@ -217,7 +250,7 @@ function useInk(rootRef, canvasRef) {
             accDt += dt; accN++;
             if (accN >= 45) {
                 if (accDt / accN > 0.028) {
-                    if (quality > 0.6) { quality = Math.max(0.6, quality * 0.8); resize(); } else lowPower = true;
+                    if (quality > 0.85) { quality = Math.max(0.85, quality * 0.9); resize(); } else lowPower = true;
                 }
                 accDt = 0; accN = 0;
             }
@@ -453,7 +486,8 @@ function VenomButton({ href, children }) {
                     q.x += (wx - q.x) * kk; q.y += (wy - q.y) * kk;
                 }
                 // draw: thick at the root, thin at the tip, with a blob at the end
-                ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                const inkNow = document.documentElement.dataset.theme === 'dark' ? '#F6EFDD' : INK;
+                ctx.strokeStyle = inkNow; ctx.fillStyle = inkNow; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
                 const base = (15 - Math.abs(st.off) * 2.6) * (0.35 + 0.65 * g);
                 for (let j = 1; j < M; j++) {
                     const s = j / (M - 1);
@@ -990,6 +1024,8 @@ const CSS = `
 .hm-venombtn{position:relative;display:inline-flex;will-change:transform}
 .hm-btn.hm-btn-venom{background:#14173A;color:#fff;padding:1.1rem 1.8rem;font-size:1rem;box-shadow:0 18px 34px -18px rgba(20,23,58,.8)}
 .hm-btn.hm-btn-venom:hover{transform:none;background:#1b2052}
+html[data-theme="dark"] .hm-btn.hm-btn-venom{background:#F6EFDD!important;color:#14173A!important;box-shadow:0 18px 40px -14px rgba(156,151,255,.55)}
+html[data-theme="dark"] .hm-btn.hm-btn-venom:hover{background:#fff!important}
 .hm-actions{align-items:center;gap:1.6rem}
 .hm-textlink{position:relative;font-size:.95rem;font-weight:600;padding:.3rem 0}
 .hm-textlink::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1.5px;background:var(--ink);transform:scaleX(.35);transform-origin:left;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
