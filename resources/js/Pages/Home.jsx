@@ -507,10 +507,6 @@ function Hero({ ticker }) {
                 </div>
             </div>
 
-            <div className="hm-c hm-wrap hm-vtop hm-in" style={{ '--d': '60ms' }}>
-                <VideoWordmark word="STEPWISE" scenes={LETTER_SCENES} />
-            </div>
-
             <div className="hm-c hm-wrap hm-hero-grid">
                 <div className="hm-hero-copy">
                     <p className="hm-eyebrow hm-in" style={{ '--d': '0ms' }}><i /> Stepwise · Courses and internships</p>
@@ -534,6 +530,9 @@ function Hero({ ticker }) {
                     <div className="hm-note n2"><div className="hm-bob b2"><i className="ok">✓</i><b>Certificate ready</b><small>Print it for your CV</small></div></div>
                     <div className="hm-note n3"><div className="hm-bob b3"><b>New offer</b><small>Paris · 3 months · Hybrid</small></div></div>
                 </div>
+            </div>
+            <div className="hm-c hm-wrap hm-vtop hm-vbase hm-in" style={{ '--d': '60ms' }}>
+                <VideoWordmark word="STEPWISE" scenes={LETTER_SCENES} />
             </div>
         </section>
     );
@@ -948,7 +947,7 @@ const CSS = `
 /* hero */
 .hm-hero{min-height:100svh;display:flex;flex-direction:column;padding:5.2rem 0 3rem}
 .hm-hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:2rem;align-items:center;flex:1;margin-top:1.2rem}
-.hm-hero-title{font-size:clamp(3.2rem,7.6vw,7rem)}
+.hm-hero-title{font-size:clamp(2.6rem,5vw,4.5rem)}
 .hm-hero-art{position:relative;display:grid;place-items:center;--px:0;--py:0}
 .hm-tilt{perspective:900px;width:100%;display:grid;place-items:center}
 .hm-float{animation:hm-float 8s ease-in-out infinite;transform:rotateX(calc(var(--py)*-8deg)) rotateY(calc(var(--px)*12deg));will-change:transform}
@@ -1202,7 +1201,7 @@ html[data-theme="dark"]{--tig-line:#9A95FF!important;--tig-strong:#FFC857!import
 
 /* wordmark at the front of the page */
 .hm-vtop .vw{color:#1B1F4B}html[data-theme="dark"] .hm-vtop .vw{color:#F6EFDD}
-.hm-vtop{margin-top:1.2rem}
+.hm-vtop{margin-top:1.2rem}.hm-vbase{margin-top:auto;padding-top:.2rem}.hm-hero{padding-top:4.6rem;padding-bottom:0}.hm-hero-grid{margin-top:0;flex:0 1 auto;min-height:0}.hm-hero-art{transform:scale(.88);transform-origin:center top}
 .hm-vtop .hm-vhint{justify-content:flex-start;margin-top:.7rem}
 .hm-hero-grid{margin-top:.4rem}
 @media(max-width:700px){}
