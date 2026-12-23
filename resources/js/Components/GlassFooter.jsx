@@ -38,7 +38,7 @@ export default function GlassFooter() {
         : [[route('login'), 'Sign in'], [route('register'), 'Create an account']];
 
     return (
-        <footer ref={root} className="gf" data-dark="1">
+        <footer ref={root} className={`gf${lite ? ' lite' : ''}`} data-dark="1">
             <style>{CSS}</style>
             <i className="orb o1" /><i className="orb o2" /><i className="orb o3" />
             <span className="big" aria-hidden="true">Stepwise</span>
@@ -82,14 +82,13 @@ export default function GlassFooter() {
 }
 
 const CSS = `
-.gf{--mx:50%;--my:30%;position:relative;overflow:hidden;isolation:isolate;background:#0B0E26;color:#E9EAF7;padding:6rem 0 12rem;font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.gf{--mx:50%;--my:30%;--fs:min(21vw,20rem);position:relative;overflow:hidden;isolation:isolate;background:rgba(9,12,34,.62);-webkit-backdrop-filter:blur(22px) saturate(150%);backdrop-filter:blur(22px) saturate(150%);color:#E9EAF7;padding:6rem 0 calc(var(--fs)*.8 + 3.5rem);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
 .gf .orb{position:absolute;z-index:-3;border-radius:50%;filter:blur(80px);opacity:.55;animation:gf-drift 20s ease-in-out infinite alternate;pointer-events:none}
 .gf .o1{width:30rem;height:30rem;left:-8rem;top:-6rem;background:#4B45E8}
 .gf .o2{width:26rem;height:26rem;right:-6rem;top:2rem;background:#2EC4B6;opacity:.35;animation-delay:-7s}
 .gf .o3{width:22rem;height:22rem;left:42%;bottom:-10rem;background:#FFC857;opacity:.3;animation-delay:-13s}
 @keyframes gf-drift{to{transform:translate(50px,-30px) scale(1.15)}}
-.gf .big{position:absolute;z-index:-2;left:50%;bottom:1.2rem;transform:translateX(-50%);white-space:nowrap;font-family:'Instrument Serif',Georgia,serif;font-size:min(21vw,20rem);line-height:.8;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:2px rgba(255,255,255,.5);user-select:none;pointer-events:none;animation:gf-sway 14s ease-in-out infinite alternate}
-@keyframes gf-sway{to{transform:translateX(-47%)}}
+.gf .big{position:absolute;z-index:-2;left:0;right:0;bottom:1.4rem;text-align:center;white-space:nowrap;font-family:'Instrument Serif',Georgia,serif;font-size:var(--fs);line-height:.8;letter-spacing:-.03em;color:rgba(255,255,255,.06);-webkit-text-stroke:1.5px rgba(255,255,255,.78);paint-order:stroke fill;user-select:none;pointer-events:none;text-rendering:geometricPrecision}
 .gf .glint{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(18rem circle at var(--mx) var(--my),rgba(255,255,255,.16),transparent 65%)}
 .gf .wrap{width:min(1180px,100% - 2.5rem);margin-inline:auto}
 .gf .glass{position:relative;border-radius:2rem;padding:2.4rem 2.4rem 1.4rem;background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 30px 80px -30px rgba(0,0,0,.7)}
@@ -108,5 +107,6 @@ const CSS = `
 .gf .fx:hover{background:rgba(255,255,255,.14)}.gf .fx i{width:.55rem;height:.55rem;border-radius:50%;background:#2EC4B6;box-shadow:0 0 0 3px rgba(46,196,182,.25)}.gf .fx[aria-pressed=true] i{background:#FFC857;box-shadow:0 0 0 3px rgba(255,200,87,.25)}
 .gf a:focus-visible,.gf button:focus-visible{outline:3px solid #8F8BFF;outline-offset:3px;border-radius:.5rem}
 @media(max-width:900px){.gf{padding-top:4.5rem}.gf .top{grid-template-columns:1fr 1fr}.gf .brand,.gf .cta{grid-column:1/-1}.gf .glass{padding:1.6rem 1.4rem 1.1rem}}
-@media(prefers-reduced-motion:reduce){.gf .orb,.gf .big{animation:none}}
+@media(prefers-reduced-motion:reduce){.gf .orb{animation:none}}
+.gf.lite{-webkit-backdrop-filter:none;backdrop-filter:none;background:#0B0E26}
 `;

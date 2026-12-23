@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import Logo from '@/Components/Logo';
 import { cx } from '@/Components/UI';
@@ -54,11 +54,32 @@ function Toast() {
     );
 }
 
-export default function PublicLayout({ children, footer = true }) {
+const PIN_CSS = `
+.pl-pinned{position:sticky;z-index:1}
+.pl-foot{position:relative;z-index:5}
+`;
+
+export default function PublicLayout({ children, footer = true, brand = true }) {
     const auth = usePage().props.auth ?? { user: null };
     const [open, setOpen] = useState(false);
     usePerf();
     const [hidden, setHidden] = useState(false);
+    const mainRef = useRef(null);
+
+    // The page stays pinned at its end while the footer slides up over it (the frosted pane blurs what is beneath).
+    useEffect(() => {
+        const el = mainRef.current;
+        if (!el || !footer) return undefined;
+        const fit = () => {
+            const over = el.offsetHeight - window.innerHeight;
+            el.style.top = over > 0 ? `${-over}px` : '0px';
+        };
+        fit();
+        const ro = new ResizeObserver(fit);
+        ro.observe(el);
+        window.addEventListener('resize', fit);
+        return () => { ro.disconnect(); window.removeEventListener('resize', fit); el.style.top = ''; };
+    }, [footer]);
 
     // The floating bar tucks away while you scroll down and comes back when you scroll up.
     useEffect(() => {
@@ -87,6 +108,7 @@ export default function PublicLayout({ children, footer = true }) {
 
     return (
         <div className="flex min-h-screen flex-col">
+            <style>{PIN_CSS}</style>
             <Head>
                 <link rel="preconnect" href="https://fonts.googleapis.com" />
                 <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -100,9 +122,11 @@ export default function PublicLayout({ children, footer = true }) {
                 )}
             >
                 <div data-keep className="mx-auto flex max-w-[960px] items-center justify-between gap-3 rounded-full border border-white/10 bg-[#14173A]/90 py-1.5 pl-5 pr-1.5 shadow-[0_14px_30px_-16px_rgba(8,11,34,.7)] backdrop-blur-xl">
-                    <Link href={route('home')} aria-label="Stepwise home" className="flex-none">
-                        <Logo tone="light" compact />
-                    </Link>
+                    {brand ? (
+                        <Link href={route('home')} aria-label="Stepwise home" className="flex-none">
+                            <Logo tone="light" compact />
+                        </Link>
+                    ) : <span className="w-3 flex-none" aria-hidden="true" />}
 
                     <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 md:flex" aria-label="Main">
                         {links.map(([href, label, active]) => <NavLink key={label} href={href} active={active}>{label}</NavLink>)}
@@ -153,9 +177,9 @@ export default function PublicLayout({ children, footer = true }) {
             <style>{PERF_CSS + THEME_CSS}</style>
             <Toast />
 
-            <main className="page-enter flex-1">{children}</main>
+            <main ref={mainRef} className={`page-enter flex-1 ${footer ? 'pl-pinned' : ''}`}>{children}</main>
 
-            {footer && <GlassFooter />}
+            {footer && <div className="pl-foot"><GlassFooter /></div>}
         </div>
     );
 }

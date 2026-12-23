@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
+import { generate as traceText } from '@/lib/tig';
+import VideoWordmark from '@/Components/VideoWordmark';
+import { LETTER_SCENES } from '@/Components/letterScenes';
+
+// Each letter plays a small live animation (see letterScenes.js). To use real video instead, pass clips={LETTER_CLIPS}.
+const LETTER_CLIPS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/videos/letters/l${n}`);
 
 /* ------------------------------------------------------------------ */
 /*  Content                                                            */
@@ -89,7 +95,8 @@ function useInk(rootRef, canvasRef) {
 
         // pointer
         const ptr = { x: 0, y: 0, sx: 0, sy: 0 };
-        const onMove = (e) => { ptr.x = e.clientX / window.innerWidth - 0.5; ptr.y = e.clientY / window.innerHeight - 0.5; lastActive = performance.now(); };
+        let ptrSeen = false;
+        const onMove = (e) => { ptrSeen = true; ptr.x = e.clientX / window.innerWidth - 0.5; ptr.y = e.clientY / window.innerHeight - 0.5; lastActive = performance.now(); };
         let lastActive = performance.now();
         const onScroll = () => { lastActive = performance.now(); };
 
@@ -105,133 +112,89 @@ function useInk(rootRef, canvasRef) {
         };
         const col = (u, dark, al = 1) => `hsla(${hue(u).toFixed(0)},${dark ? 88 : 76}%,${dark ? 68 : 56}%,${al})`;
 
-        /* The trail is not a line any more. A paper plane flies the route as you scroll and sheds a drift of
-           stardust (diamonds, sparks, rings) that spreads out and fades behind it. The seven stops are little
-           step-slabs, the same shape as the logo: they pop up and stack their colour as the plane reaches them. */
-        const STEPS = 7;
-        const rope = { x: new Float32Array(34), y: new Float32Array(34), t: 0, ready: false };
-        const reachAt = new Float32Array(STEPS + 1).fill(-1);
-        const pdiamond = (x, y, r) => { ctx.beginPath(); ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r, y); ctx.closePath(); ctx.fill(); };
-        const pspark = (x, y, r) => {
-            ctx.beginPath();
-            ctx.moveTo(x, y - r * 1.8); ctx.quadraticCurveTo(x, y, x + r * 1.8, y);
-            ctx.quadraticCurveTo(x, y, x, y + r * 1.8); ctx.quadraticCurveTo(x, y, x - r * 1.8, y);
-            ctx.quadraticCurveTo(x, y, x, y - r * 1.8); ctx.fill();
-        };
-        const slab = (x, y, w, u, dark, alpha) => {
-            const h = w * 0.58, t = w * 0.32;
-            const top = col(u, dark, alpha), L = `hsla(${hue(u).toFixed(0)},${dark ? 80 : 70}%,${dark ? 52 : 42}%,${alpha})`, R = `hsla(${hue(u).toFixed(0)},${dark ? 80 : 70}%,${dark ? 40 : 33}%,${alpha})`;
-            ctx.fillStyle = L; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h + t); ctx.lineTo(x - w, y + t); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = R; ctx.beginPath(); ctx.moveTo(x + w, y); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h + t); ctx.lineTo(x + w, y + t); ctx.closePath(); ctx.fill();
-            ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + w, y); ctx.lineTo(x, y + h); ctx.lineTo(x - w, y); ctx.closePath(); ctx.fill();
-            ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.stroke();
-        };
-
         const draw = (poly, headCount, base, dark, time) => {
             const total = poly.length / 2;
             const n = headCount;
-            const lw = Math.max(3, Math.min(6, base * 0.06));
+            if (n < 2) return;
+            // the thick ribbon: solid blue on light sections, yellow on dark ones, tapering up to a rounded head
+            const colr = dark ? INK.dark : INK.light;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
-
-            // 1. the seven step-slabs
-            for (let s = 1; s <= STEPS; s++) {
-                const idx = Math.min(total - 1, Math.round((s / (STEPS + 1)) * total));
-                const x = poly[idx * 2], y = poly[idx * 2 + 1];
-                const u = idx / total;
-                const done = idx < n;
-                const w = lw * 4.2;
-                if (!done) {
-                    reachAt[s] = -1;
-                    // an empty socket where the step will land
-                    ctx.beginPath(); ctx.moveTo(x, y - w * 0.58); ctx.lineTo(x + w, y); ctx.lineTo(x, y + w * 0.58); ctx.lineTo(x - w, y); ctx.closePath();
-                    ctx.setLineDash([lw * 0.9, lw * 1.1]); ctx.lineWidth = Math.max(1.2, lw * 0.3);
-                    ctx.strokeStyle = dark ? 'rgba(246,239,221,.32)' : 'rgba(20,23,58,.28)'; ctx.stroke(); ctx.setLineDash([]);
-                    continue;
-                }
-                if (reachAt[s] < 0) reachAt[s] = time;
-                const age = time - reachAt[s];
-                const k = Math.min(1, age / 0.7);
-                const pop = k < 1 ? 1 + Math.sin(k * Math.PI) * 0.35 - (1 - k) * (1 - k) * 0.9 : 1;      // spring up from nothing
-                const bob = Math.sin(time * 1.5 + s * 1.3) * lw * 0.45;
-                // ground shadow + landing ripple
-                ctx.fillStyle = dark ? 'rgba(0,0,0,.28)' : 'rgba(20,23,58,.12)';
-                ctx.beginPath(); ctx.ellipse(x, y + w * 0.55, w * 0.9 * pop, w * 0.3 * pop, 0, 0, Math.PI * 2); ctx.fill();
-                if (age < 1.1) {
-                    ctx.beginPath(); ctx.ellipse(x, y + w * 0.2, w * (1 + age * 2.2), w * (0.58 + age * 1.2), 0, 0, Math.PI * 2);
-                    ctx.lineWidth = lw * 0.4; ctx.strokeStyle = col(u, dark, (1 - age / 1.1) * 0.6); ctx.stroke();
-                }
-                slab(x, y - w * 0.5 * pop + bob, w * Math.max(0.05, pop), u, dark, 1);
-                // a tick on the top face
-                if (k > 0.6) {
-                    const ty = y - w * 0.5 + bob;
-                    ctx.beginPath(); ctx.moveTo(x - lw * 1.0, ty); ctx.lineTo(x - lw * 0.25, ty + lw * 0.6); ctx.lineTo(x + lw * 1.1, ty - lw * 0.7);
-                    ctx.lineWidth = lw * 0.55; ctx.strokeStyle = '#fff'; ctx.stroke();
-                }
-            }
-
-            // 2. the graduation-cap cord: a golden string pulled along by its tassel
-            if (n < 3) { rope.ready = false; return; }
-            const hx = poly[(n - 1) * 2], hy = poly[(n - 1) * 2 + 1];
-            const dt = Math.min(0.05, Math.max(0.001, time - rope.t)); rope.t = time;
-            const SEG = Math.max(9, lw * 3.3), N = rope.x.length;
-            if (!rope.ready || Math.hypot(hx - rope.x[0], hy - rope.y[0]) > 700) {
-                for (let i = 0; i < N; i++) {
-                    const k = Math.max(0, n - 1 - i * 3);
-                    rope.x[i] = poly[k * 2]; rope.y[i] = poly[k * 2 + 1];
-                }
-                rope.ready = true;
-            }
-            // the tassel end eases toward the head, the rest follow the leader with a little weight and sway
-            rope.x[0] += (hx - rope.x[0]) * Math.min(1, dt * 14);
-            rope.y[0] += (hy - rope.y[0]) * Math.min(1, dt * 14);
-            for (let i = 1; i < N; i++) {
-                rope.y[i] += dt * 70 * (0.3 + i / N);                         // gravity, stronger toward the free end
-                rope.x[i] += Math.sin(time * 1.7 + i * 0.55) * dt * 9 * (i / N);
-                let dx = rope.x[i] - rope.x[i - 1], dy = rope.y[i] - rope.y[i - 1];
-                const d = Math.hypot(dx, dy) || 1;
-                const px = rope.x[i - 1] + (dx / d) * SEG, py = rope.y[i - 1] + (dy / d) * SEG;
-                rope.x[i] += (px - rope.x[i]) * Math.min(1, dt * 22);
-                rope.y[i] += (py - rope.y[i]) * Math.min(1, dt * 22);
-            }
-            const curve = () => {
-                ctx.beginPath();
-                ctx.moveTo(rope.x[N - 1], rope.y[N - 1]);
-                for (let i = N - 2; i >= 1; i--) ctx.quadraticCurveTo(rope.x[i], rope.y[i], (rope.x[i] + rope.x[i - 1]) / 2, (rope.y[i] + rope.y[i - 1]) / 2);
-                ctx.lineTo(rope.x[0], rope.y[0]);
+            ctx.fillStyle = colr;
+            const wAt = (i) => {
+                const s = i / (n - 1);
+                return Math.max(3, base * (0.12 + 0.88 * Math.pow(s, 0.7)) * 0.62);
             };
-            // shadow, cord, twist
-            ctx.save(); ctx.translate(lw * 0.5, lw * 1.2);
-            ctx.lineWidth = lw * 1.05; ctx.strokeStyle = dark ? 'rgba(0,0,0,.28)' : 'rgba(20,23,58,.14)'; curve(); ctx.stroke(); ctx.restore();
-            const cg = ctx.createLinearGradient(rope.x[N - 1], rope.y[N - 1], rope.x[0], rope.y[0]);
-            cg.addColorStop(0, 'rgba(255,185,56,0)'); cg.addColorStop(0.35, 'rgba(255,185,56,.9)'); cg.addColorStop(1, '#FFC24A');
-            ctx.lineWidth = lw * 1.05; ctx.strokeStyle = cg; curve(); ctx.stroke();
-            ctx.save(); ctx.setLineDash([lw * 0.55, lw * 0.75]); ctx.lineDashOffset = 0;
-            ctx.lineWidth = lw * 0.5; ctx.strokeStyle = 'rgba(176,102,0,.75)'; curve(); ctx.stroke(); ctx.restore();
-
-            // the tassel: knot, band and a fringe that swings with the motion
-            const ddx = rope.x[0] - rope.x[2], ddy = rope.y[0] - rope.y[2];
-            const dl = Math.hypot(ddx, ddy) || 1;
-            const dirx = ddx / dl, diry = ddy / dl;
-            const bAng = Math.atan2(diry, dirx);
-            const kx = hx + dirx * lw * 0.6, ky = hy + diry * lw * 0.6;
-            const glow = ctx.createRadialGradient(kx, ky, 0, kx, ky, lw * 9);
-            glow.addColorStop(0, 'rgba(255,185,56,.35)'); glow.addColorStop(1, 'rgba(255,185,56,0)');
-            ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(kx, ky, lw * 9, 0, Math.PI * 2); ctx.fill();
-            const FR = 13, FL = lw * 8.6;
-            for (let f = 0; f < FR; f++) {
-                const t = f / (FR - 1) - 0.5;
-                const ang = bAng + t * 0.95 + Math.sin(time * 3.2 + f * 0.7) * 0.08;
-                const sx = kx + Math.cos(bAng) * lw * 1.6, sy = ky + Math.sin(bAng) * lw * 1.6;
-                const ex = sx + Math.cos(ang) * FL, ey = sy + Math.sin(ang) * FL + lw * 0.8;
-                const cx = sx + Math.cos(ang) * FL * 0.55 + Math.sin(time * 2.6 + f) * lw * 0.6, cy = sy + Math.sin(ang) * FL * 0.55 + lw * 0.5;
-                ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(cx, cy, ex, ey);
-                ctx.lineWidth = lw * 0.5; ctx.strokeStyle = f % 2 ? '#FFB938' : '#FFD27A'; ctx.stroke();
+            // draw as overlapping discs along the path: perfectly smooth edges, no joints
+            ctx.beginPath();
+            for (let i = 0; i < n; i++) {
+                const x = poly[i * 2], y = poly[i * 2 + 1], r = wAt(i) / 2;
+                ctx.moveTo(x + r, y);
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                if (i < n - 1) {
+                    const dx = poly[i * 2 + 2] - x, dy = poly[i * 2 + 3] - y;
+                    const steps = Math.min(40, Math.ceil(Math.hypot(dx, dy) / Math.max(1.5, r * 0.3)));
+                    const r2 = wAt(i + 1) / 2;
+                    for (let s = 1; s < steps; s++) {
+                        const f = s / steps, rr = r + (r2 - r) * f;
+                        ctx.moveTo(x + dx * f + rr, y + dy * f);
+                        ctx.arc(x + dx * f, y + dy * f, rr, 0, Math.PI * 2);
+                    }
+                }
             }
-            ctx.beginPath(); ctx.arc(kx, ky, lw * 1.3, 0, Math.PI * 2); ctx.fillStyle = '#FFB938'; ctx.fill();
-            ctx.lineWidth = lw * 0.4; ctx.strokeStyle = '#B06600'; ctx.stroke();
-            const bx = kx + Math.cos(bAng) * lw * 1.5, by = ky + Math.sin(bAng) * lw * 1.5;
-            ctx.beginPath(); ctx.arc(bx, by, lw * 0.75, 0, Math.PI * 2); ctx.fillStyle = '#E2920C'; ctx.fill();
+            ctx.fill();
+            // soft highlight along the top edge
+            ctx.strokeStyle = dark ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.3)';
+            ctx.lineWidth = Math.max(1.5, base * 0.05);
+            ctx.beginPath();
+            const off = (i) => wAt(i) * 0.22;
+            ctx.moveTo(poly[0], poly[1] - off(0));
+            for (let k = 1; k < n; k++) ctx.lineTo(poly[k * 2], poly[k * 2 + 1] - off(k));
+            ctx.stroke();
+
+            // the tassel: the cap's gold cord ends the ribbon. A knot caps the round end so the join is seamless,
+            // then the strands hang from it and sway.
+            const hx = poly[(n - 1) * 2], hy = poly[(n - 1) * 2 + 1];
+            const hw = wAt(n - 1);
+            const kr = hw * 0.42;
+            const GOLD = '#FFB938', GOLD_D = '#C98400', GOLD_L = '#FFE08A', EDGE = dark ? '#14173A' : '#1B1F4B';
+            const sway = lowPower ? 0 : Math.sin(time * 1.6) * 0.18 + Math.sin(time * 2.7) * 0.06;
+            const L = Math.max(26, hw * 1.7);
+            // cord collar wrapped over the ribbon end
+            ctx.save();
+            ctx.lineWidth = Math.max(2, kr * 0.22);
+            ctx.strokeStyle = EDGE;
+            ctx.fillStyle = GOLD;
+            ctx.beginPath(); ctx.arc(hx, hy, kr * 1.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = GOLD_D; ctx.lineWidth = Math.max(1.5, kr * 0.16);
+            for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.arc(hx, hy, kr * (0.78 + k * 0.2), -0.6, 2.4); ctx.stroke(); }
+            ctx.restore();
+            // strands
+            ctx.save();
+            ctx.translate(hx, hy + kr * 0.9);
+            ctx.rotate(sway);
+            const N = 11;
+            ctx.lineCap = 'round';
+            for (let s = 0; s < N; s++) {
+                const f = s / (N - 1) - 0.5;
+                const x0 = f * kr * 1.5;
+                const bend = Math.sin(time * 1.9 + s * 0.5) * (lowPower ? 0 : kr * 0.12);
+                ctx.beginPath();
+                ctx.moveTo(x0, 0);
+                ctx.bezierCurveTo(x0 * 1.3 + bend, L * 0.4, x0 * 1.7 + bend * 1.6, L * 0.75, x0 * 1.9 + bend * 2, L);
+                ctx.lineWidth = Math.max(1.6, kr * 0.2);
+                ctx.strokeStyle = s % 2 ? GOLD : GOLD_L;
+                ctx.stroke();
+            }
+            // band that gathers the strands
+            ctx.fillStyle = GOLD_D;
+            ctx.strokeStyle = EDGE;
+            ctx.lineWidth = Math.max(1.5, kr * 0.14);
+            const bw = kr * 1.05, bh = Math.max(5, kr * 0.5);
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(-bw, L * 0.1, bw * 2, bh, bh / 2) : ctx.rect(-bw, L * 0.1, bw * 2, bh);
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
         };
 
         const loop = (now) => {
@@ -544,10 +507,14 @@ function Hero({ ticker }) {
                 </div>
             </div>
 
+            <div className="hm-c hm-wrap hm-vtop hm-in" style={{ '--d': '60ms' }}>
+                <VideoWordmark word="STEPWISE" scenes={LETTER_SCENES} />
+            </div>
+
             <div className="hm-c hm-wrap hm-hero-grid">
                 <div className="hm-hero-copy">
                     <p className="hm-eyebrow hm-in" style={{ '--d': '0ms' }}><i /> Stepwise · Courses and internships</p>
-                    <h1 className="hm-h hm-hero-title hm-in" style={{ '--d': '120ms' }}>
+                    <h1 className="hm-h hm-hero-title" data-tig="hero">
                         Every career starts with a <em>first lesson.</em>
                     </h1>
                     <p className="hm-lead hm-in" style={{ '--d': '260ms' }}>
@@ -579,7 +546,7 @@ function Layers() {
                 <div className="hm-c hm-wrap hm-explode-grid">
                     <div className="hm-explode-copy">
                         <p className="hm-eyebrow" data-rv><i /> The platform · four layers</p>
-                        <h2 className="hm-h hm-title" data-rv style={{ '--d': '80ms' }}>Four layers.<br /><em>One place.</em></h2>
+                        <h2 className="hm-h hm-title" data-tig="">Four layers.<br /><em>One place.</em></h2>
                         <p className="hm-lead" data-rv style={{ '--d': '160ms' }}>
                             Take Stepwise apart and this is what you find: everything a student needs, from the first lesson to the first offer.
                         </p>
@@ -632,7 +599,7 @@ function Courses({ courses, rows }) {
                 <div className="hm-head">
                     <div>
                         <p className="hm-eyebrow" data-rv><i /> Popular right now</p>
-                        <h2 className="hm-h hm-title" data-rv style={{ '--d': '80ms' }}>What students are <em>learning</em> this week.</h2>
+                        <h2 className="hm-h hm-title" data-tig="">What students are <em>learning</em> this week.</h2>
                     </div>
                     <Link href={route('catalog.courses')} className="hm-btn hm-btn-ghost" data-rv style={{ '--d': '160ms' }}>See all courses <span>→</span></Link>
                 </div>
@@ -736,7 +703,7 @@ function HowItWorks() {
         <section data-sec className="hm-sec hm-how">
             <div className="hm-c hm-wrap">
                 <p className="hm-eyebrow" data-rv><i /> How it works</p>
-                <h2 className="hm-h hm-title" data-rv style={{ '--d': '80ms' }}>Four steps, <em>no maze.</em></h2>
+                <h2 className="hm-h hm-title" data-tig="">Four steps, <em>no maze.</em></h2>
                 <ol className="hm-how-list">
                     <span className="hm-how-line" aria-hidden="true" />
                     {HOW.map(([n, t, d], i) => (
@@ -781,7 +748,7 @@ function Quotes() {
         <section data-sec className="hm-sec hm-quotes">
             <div className="hm-c hm-wrap">
                 <p className="hm-eyebrow" data-rv><i /> What people say</p>
-                <h2 className="hm-h hm-title" data-rv style={{ '--d': '80ms' }}>Small steps, <em>real results.</em></h2>
+                <h2 className="hm-h hm-title" data-tig="">Small steps, <em>real results.</em></h2>
                 <div className="hm-q-grid">
                     {QUOTES.map(([q, n, r, c], i) => (
                         <figure key={n} className="hm-q" data-rv style={{ '--d': `${120 + i * 120}ms`, '--tilt': `${[-1.2, 0.8, -0.6][i]}deg` }}>
@@ -805,7 +772,7 @@ function Chat() {
             <div className="hm-c hm-wrap hm-chat-grid">
                 <div>
                     <p className="hm-eyebrow" data-rv><i /> Talk to teachers</p>
-                    <h2 className="hm-h hm-title" data-rv style={{ '--d': '80ms' }}>Ask, apply, <em>hear back.</em></h2>
+                    <h2 className="hm-h hm-title" data-tig="">Ask, apply, <em>hear back.</em></h2>
                     <p className="hm-lead" data-rv style={{ '--d': '160ms' }}>
                         Send your CV and a message to the teacher who posted the offer. Every application has its own conversation until a decision is made.
                     </p>
@@ -831,7 +798,7 @@ function Closing() {
         <section data-sec data-dark="1" className="hm-sec hm-dark hm-closing">
             <div className="hm-c hm-wrap hm-center">
                 <p className="hm-eyebrow" data-rv><i /> Ready when you are</p>
-                <h2 className="hm-h hm-bigtitle" data-rv style={{ '--d': '80ms' }}>Start with<br /><em>a first lesson.</em></h2>
+                <h2 className="hm-h hm-bigtitle" data-tig="">Start with<br /><em>a first lesson.</em></h2>
                 <div className="hm-actions center" data-rv style={{ '--d': '200ms' }}>
                     <Link href={route('register')} className="hm-btn hm-btn-amber">Create my account <span>→</span></Link>
                     <Link href={route('catalog.courses')} className="hm-btn hm-btn-ghost-d">Browse courses</Link>
@@ -845,10 +812,38 @@ function Closing() {
 /*  Page                                                               */
 /* ------------------------------------------------------------------ */
 
+/* Headlines draw themselves: every glyph is traced along its outline in flowing dots, then the letters fade in. */
+function useTrace(rootRef) {
+    useEffect(() => {
+        const root = rootRef.current;
+        if (!root) return undefined;
+        const els = [...root.querySelectorAll('[data-tig]')];
+        const runs = [];
+        let io = null, off = false;
+        const play = (el) => {
+            const hero = el.dataset.tig === 'hero';
+            runs.push(traceText(el, { variant: 'text', duration: hero ? 3000 : 2600, delay: hero ? 250 : 0 }));
+            el.classList.add('tig-on');
+        };
+        const start = () => {
+            if (off) return;
+            if (!('IntersectionObserver' in window)) { els.forEach(play); return; }
+            io = new IntersectionObserver((entries) => entries.forEach((en) => {
+                if (en.isIntersecting) { io.unobserve(en.target); play(en.target); }
+            }), { threshold: 0.5 });
+            els.forEach((el) => io.observe(el));
+        };
+        const ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+        ready.then(start).catch(start);
+        return () => { off = true; if (io) io.disconnect(); runs.forEach((r) => r && r.cancel && r.cancel()); els.forEach((el) => el.classList.add('tig-on')); };
+    }, []);
+}
+
 export default function Home({ stats, featured, offers, categories, places }) {
     const root = useRef(null);
     const canvas = useRef(null);
     useInk(root, canvas);
+    useTrace(root);
 
     const placeList = places.length ? places : ['Remote'];
     const rows = [
@@ -1161,4 +1156,62 @@ html[data-theme="dark"] .hm-btn.hm-btn-venom:hover{background:#fff!important}
 @media(max-width:520px){.hm-how-list{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.hm-pt-track{animation:none}}
 html[data-perf="lite"] .hm-pt-track{animation-duration:70s}
+
+/* ---- headline tracing: dotted glyph outlines, then the real letters (runtime from transitions.dev, see lib/tig.js) ---- */
+:root{--tig-line:#8F89FF;--tig-strong:#F5A524;--tig-ink:rgba(106,99,245,.5);--tig-surface:#FBF6EA;--tig-text:#14173A;--tig-muted:#6C6F93;--tig-dot:2.2px;--tig-font:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+html[data-theme="dark"]{--tig-line:#9A95FF!important;--tig-strong:#FFC857!important;--tig-ink:rgba(246,239,221,.5)!important;--tig-surface:#14173A!important;--tig-text:#F6EFDD!important;--tig-muted:#A9AED6!important}
+[data-tig]:not(.tig-on){opacity:0}
+.t-tig { position: absolute; z-index: 2147483000; pointer-events: none; }
+.t-tig-svg, .t-tig-canvas { position: absolute; left: 0; top: 0; overflow: visible; }
+
+.t-tig-wireframe { stroke-width: var(--tig-dot); }
+.t-tig-sketch { stroke-width: calc(var(--tig-dot) * 0.75); } /* an image's contour sketch: finer dots */
+.t-tig-wire { fill: none; stroke: var(--tig-line); stroke-linecap: round; stroke-linejoin: round; } /* drawn as round dots */
+.t-tig-guide { fill: none; stroke: var(--tig-line); stroke-width: 1.5; stroke-linecap: round; }
+.t-tig-head, .t-tig-flyer { fill: var(--tig-strong); }
+.t-tig-handle { fill: var(--tig-surface); stroke: var(--tig-strong); stroke-width: 1; }
+.t-tig-reticle { fill: none; stroke: var(--tig-strong); stroke-width: 1.2; stroke-linecap: round; }
+.t-tig-label { font-family: var(--tig-font); font-size: 9px; fill: var(--tig-line); letter-spacing: 0.04em; }
+.t-tig-label--small { font-size: 7.5px; fill: var(--tig-strong); }
+.t-tig-label--tag { font-size: 7.5px; fill: var(--tig-strong); letter-spacing: 0.05em; }
+
+/* trace-texts: the agent log (beside or under the element) and the step line (under it) */
+.t-tig-panel { position: absolute; top: 0; font-family: var(--tig-font); font-size: 7.5px; line-height: 11px; color: var(--tig-muted);
+  letter-spacing: 0.03em; white-space: pre; overflow: hidden; opacity: 0; }
+.t-tig-panel--left { text-align: right; }
+.t-tig-panel--below { top: calc(100% + 64px); left: 0; right: 0; text-align: center; }
+.t-tig-panel-head { color: var(--tig-text); letter-spacing: 0.08em; padding-bottom: 4px; margin-bottom: 4px;
+  background: radial-gradient(circle, var(--tig-line) 0.6px, transparent 0.9px) 0 100% / 4px 2px repeat-x; }
+.t-tig-steps { position: absolute; left: 50%; top: calc(100% + 24px); height: 18px; }
+.t-tig-step { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; opacity: 0;
+  font-family: var(--tig-font); font-size: 11px; line-height: 18px; color: var(--tig-muted); }
+.t-tig-step i { width: 6px; height: 6px; border-radius: 50%; background: var(--tig-line); animation: t-tig-pulse 560ms ease-in-out infinite alternate; }
+.t-tig-step.is-done i { animation: none; }
+@keyframes t-tig-pulse { from { transform: scale(0.6); } to { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .t-tig { display: none; } /* text-image-generation.js also skips the drawing and fades the element in instead */
+}
+
+/* the big wordmark: every letter is a window onto its own clip */
+.hm-vwrap{margin:6rem auto 0;padding:0 clamp(1rem,3vw,2.5rem);max-width:1700px}
+.hm-vhint{display:flex;align-items:center;justify-content:center;gap:.55rem;margin:1.4rem 0 0;font:600 .72rem/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.hm-vhint i{width:.45rem;height:.45rem;border-radius:50%;background:#FFB938;animation:hm-vh 1.4s ease-in-out infinite alternate}
+@keyframes hm-vh{from{transform:scale(.6);opacity:.5}to{transform:scale(1);opacity:1}}
+@media (hover:none){.hm-vhint{display:none}}
+
+/* wordmark at the front of the page */
+.hm-vtop .vw{color:#1B1F4B}html[data-theme="dark"] .hm-vtop .vw{color:#F6EFDD}
+.hm-vtop{margin-top:1.2rem}
+.hm-vtop .hm-vhint{justify-content:flex-start;margin-top:.7rem}
+.hm-hero-grid{margin-top:.4rem}
+@media(max-width:700px){}
+.hm-vwrap{display:none}
+
+/* room under "How it works" and "What people say" so nothing touches the next colour */
+.hm-how{padding-top:5rem;padding-bottom:8rem}
+.hm-quotes{padding-top:6rem;padding-bottom:9rem}
+.hm-q{padding:2.7rem 1.7rem 1.6rem}
+.hm-q-mark{top:.55rem;left:1.5rem;right:auto;font-size:4.2rem;line-height:.8;opacity:.9}
+.hm-q-grid{margin-top:3.4rem;padding-bottom:1.5rem}
 `;
