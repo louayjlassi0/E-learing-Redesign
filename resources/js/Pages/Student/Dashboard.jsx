@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Badge } from '@/Components/UI';
+import Stairs3D from '@/Components/Stairs3D';
 
 const TINT = {
     Tech: ['#EEF0FF', '#3B35C4', '#6A63F5'],
@@ -21,55 +22,6 @@ function Btn({ href, children, tone = 'dark', method, as }) {
     return <Link href={href} method={method} as={as} className={cx('sd-btn', tone === 'light' && 'is-light')}>{children}<Arrow /></Link>;
 }
 
-/** One 3D slab built from CSS faces (top + four sides). */
-function Slab({ i, top, side, dark }) {
-    return (
-        <div className="sd-slab" data-sw-keep="" style={{ '--i': i, '--top': top, '--side': side, '--dark': dark }}>
-            <i className="t" /><i className="f" /><i className="b" /><i className="l" /><i className="r" />
-        </div>
-    );
-}
-
-/** The hero object: four layers that slowly turn and breathe apart, tilting a little toward the cursor. */
-function Scene() {
-    const ref = useRef(null);
-    useEffect(() => {
-        const el = ref.current;
-        if (!el || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return undefined;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-        let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
-        const loop = () => {
-            x += (tx - x) * 0.07; y += (ty - y) * 0.07;
-            el.style.setProperty('--px', x.toFixed(3));
-            el.style.setProperty('--py', y.toFixed(3));
-            raf = (Math.abs(tx - x) + Math.abs(ty - y) > 0.002) ? requestAnimationFrame(loop) : 0;
-        };
-        const move = (e) => {
-            tx = (e.clientX / window.innerWidth - 0.5) * 2;
-            ty = (e.clientY / window.innerHeight - 0.5) * 2;
-            if (!raf) raf = requestAnimationFrame(loop);
-        };
-        window.addEventListener('pointermove', move, { passive: true });
-        return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', move); };
-    }, []);
-
-    return (
-        <div ref={ref} className="sd-scene" aria-hidden="true">
-            <div className="sd-tilt">
-                <div className="sd-float">
-                    <div className="sd-stack">
-                        <Slab i={0} top="#6A63F5" side="#4B45E8" dark="#3B35C4" />
-                        <Slab i={1} top="#2EC4B6" side="#1FA396" dark="#12857A" />
-                        <Slab i={2} top="#FFC857" side="#F2AE2E" dark="#D9930F" />
-                        <Slab i={3} top="#FF8FA3" side="#E9647F" dark="#C23F5B" />
-                    </div>
-                </div>
-            </div>
-            <span className="sd-shadow" />
-        </div>
-    );
-}
-
 /** Soft colour blobs, a dot grid and a few drifting shapes behind everything. */
 function Backdrop() {
     return (
@@ -77,14 +29,6 @@ function Backdrop() {
             <style>{CSS}</style>
             <span className="sd-blob b1" /><span className="sd-blob b2" /><span className="sd-blob b3" />
             <span className="sd-grid" />
-            <span className="sd-shape ring" style={{ '--x': '62%', '--y': '5%', '--s': '58px', '--t': '11s' }} />
-            <span className="sd-shape ring" style={{ '--x': '94%', '--y': '40%', '--s': '70px', '--t': '15s', '--c': '#FFB938' }} />
-            <span className="sd-shape plus" style={{ '--x': '47%', '--y': '9%', '--s': '26px', '--t': '9s' }} />
-            <span className="sd-shape plus" style={{ '--x': '92%', '--y': '14%', '--s': '20px', '--t': '12s', '--c': '#FF8FA3' }} />
-            <span className="sd-shape dot" style={{ '--x': '33%', '--y': '34%', '--s': '14px', '--t': '8s', '--c': '#2EC4B6' }} />
-            <span className="sd-shape dot" style={{ '--x': '48%', '--y': '88%', '--s': '18px', '--t': '10s', '--c': '#FF8FA3' }} />
-            <span className="sd-shape cube" style={{ '--x': '91%', '--y': '76%', '--s': '40px', '--t': '16s' }}><i /><i /><i /><i /><i /><i /></span>
-            <span className="sd-shape cube" style={{ '--x': '56%', '--y': '47%', '--s': '28px', '--t': '13s', '--c': '#6A63F5' }}><i /><i /><i /><i /><i /><i /></span>
         </div>
     );
 }
@@ -128,8 +72,68 @@ function Quotes() {
     );
 }
 
-function Empty({ title, text }) {
-    return <div className="sd-empty"><b>{title}</b><span>{text}</span></div>;
+function Empty({ icon, title, text, href, action }) {
+    return (
+        <div className="sd-empty sx-empty">
+            {icon && <span className="ic"><QIcon n={icon} /></span>}
+            <b>{title}</b><span>{text}</span>
+            {href && <Link href={href} className="sx-emptybtn">{action}</Link>}
+        </div>
+    );
+}
+
+function Ring({ pct }) {
+    const [ref, seen] = useSeen(0.3);
+    const c = 2 * Math.PI * 20;
+    return (
+        <span ref={ref} className="sx-ring" aria-hidden="true">
+            <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" /><circle className="v" cx="24" cy="24" r="20" style={{ strokeDasharray: c, strokeDashoffset: seen ? c * (1 - pct / 100) : c, stroke: pct >= 100 ? '#2EC4B6' : '#6A63F5' }} /></svg>
+            <b>{pct >= 100 ? '✓' : `${pct}%`}</b>
+        </span>
+    );
+}
+
+/** The top stage: greeting, the chosen course and the 3D staircase that shows how far up it you are. */
+function Stage({ user, first, role, enrolled, resume }) {
+    const [id, setId] = useState(resume?.id);
+    const cur = enrolled.find((c) => c.id === id) || resume;
+    const pct = cur ? Math.max(0, Math.min(100, Number(cur.progress) || 0)) : 0;
+    const left = 12 - Math.round((pct / 100) * 12);
+    return (
+        <section className="sx-stage sd-in" data-sw-keep="">
+            <div className="sx-copy">
+                <p className="sx-eyebrow"><i />{greeting()} · {role}</p>
+                <h1>Welcome back, <em>{first}.</em></h1>
+                {cur ? (
+                    <>
+                        {enrolled.length > 1 && (
+                            <div className="sx-chips" role="group" aria-label="Choose a course">
+                                {enrolled.slice(0, 4).map((c) => <button key={c.id} type="button" aria-pressed={c.id === cur.id} onClick={() => setId(c.id)}>{c.title}</button>)}
+                            </div>
+                        )}
+                        <div className="sx-cur" key={cur.id}>
+                            <small>{pct >= 100 ? 'Completed' : 'Up next'} · with {cur.teacher}</small>
+                            <h2>{cur.title}</h2>
+                            <div className="sx-pct"><b>{pct}<i>%</i></b><span>{pct >= 100 ? 'You reached the top.' : `${left} step${left === 1 ? '' : 's'} left to the cap.`}</span></div>
+                        </div>
+                        <div className="sx-acts">
+                            <Link href={route('student.course', cur.id)} className="sd-btn is-cream">{pct >= 100 ? 'Review course' : pct > 0 ? 'Continue' : 'Start'}<Arrow /></Link>
+                            <Link href={route('student.courses')} className="sx-ghost">All my courses</Link>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <p className="sx-lead">Your staircase is waiting. Enroll in a course and every lesson takes you one step higher.</p>
+                        <div className="sx-acts"><Link href={route('catalog.courses')} className="sd-btn is-cream">Browse courses<Arrow /></Link></div>
+                    </>
+                )}
+            </div>
+            <div className="sx-3d">
+                <Stairs3D progress={pct} />
+                <span className="sx-hint">Drag to turn</span>
+            </div>
+        </section>
+    );
 }
 
 
@@ -198,25 +202,6 @@ function Tilt({ children, className = '', style, delay = 0 }) {
         <Rv delay={delay} className="sd-tiltwrap">
             <div ref={ref} className={cx('sd-tilt3', className)} style={style} onPointerMove={move} onPointerLeave={leave}>{children}</div>
         </Rv>
-    );
-}
-
-function Ticker({ items }) {
-    const row = items.map((t, i) => <span key={i}><i />{t}</span>);
-    return (
-        <div className="sd-ticker" aria-hidden="true">
-            <div className="track">{row}{row}</div>
-        </div>
-    );
-}
-
-/** A looping ink ribbon drawn behind the "Up next" card. */
-function Ribbon() {
-    return (
-        <svg className="sd-ribbon" viewBox="0 0 800 300" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M-20 250 C 140 300, 220 120, 400 170 S 650 40, 830 90" />
-            <path className="b" d="M-20 290 C 160 330, 260 170, 420 215 S 660 100, 830 150" />
-        </svg>
     );
 }
 
@@ -338,23 +323,7 @@ export default function Dashboard({ stats, enrolled, courses, offers, applicatio
                 <link rel="stylesheet" href={FONTS} />
             </Head>
 
-            {/* Header */}
-            <header className="sd-head">
-                <div>
-                    <p className="sd-eyebrow sd-in" style={{ '--d': '0ms' }}><i />Dashboard · Learning overview</p>
-                    <h1 className="sd-h1 sd-in" style={{ '--d': '80ms' }}>Welcome back,<br /><em>{first}.</em></h1>
-                    <div className="sd-who sd-in" style={{ '--d': '180ms' }}>
-                        <div className="pill">
-                            <span className="txt"><b>{user.name}</b><small>{role}</small></span>
-                            <span className="av">{(user.name || 'U').charAt(0).toUpperCase()}</span>
-                        </div>
-                        <Btn href={route('catalog.courses')}>Browse courses</Btn>
-                    </div>
-                </div>
-                <Scene />
-            </header>
-
-            <Ticker items={[`${stats.courses} courses in progress`, `${stats.progress}% average progress`, `${stats.applications} applications sent`, `${offers.length} new offers for you`, 'Learn', 'Certify', 'Apply', 'Talk']} />
+            <Stage user={user} first={first} role={role} enrolled={enrolled} resume={resume} />
 
             {/* Stat tiles */}
             <section className="sd-stats">
@@ -372,48 +341,30 @@ export default function Dashboard({ stats, enrolled, courses, offers, applicatio
             {/* Main grid */}
             <section className="sd-grid2">
                 <div className="sd-colL">
-                    {resume ? (
-                        <Rv className="sd-next">
-                            <Ribbon />
-                            <div className="top"><span>Up next</span><em>{resume.progress >= 100 ? 'Completed' : 'In progress'}</em></div>
-                            <div className="mid">
-                                <div className="min-w-0">
-                                    <small>Course</small>
-                                    <h2>{resume.title}</h2>
-                                    <p>with {resume.teacher}</p>
-                                </div>
-                                <div className="big"><b><CountUp value={resume.progress} /></b><span>% done</span></div>
-                            </div>
-                            <div className="segs" aria-hidden="true">
-                                {Array.from({ length: 10 }, (_, k) => <i key={k} className={resume.progress > k * 10 ? 'on' : ''} style={{ '--k': k }} />)}
-                            </div>
-                            <div className="acts">
-                                <Link href={route('student.course', resume.id)} className="sd-btn is-cream">{resume.progress >= 100 ? 'Review course' : resume.progress > 0 ? 'Continue' : 'Start'}<Arrow /></Link>
-                                <Link href={route('student.courses')} className="sd-ghost">All my courses</Link>
-                                <Link href={route('catalog.internships')} className="sd-ghost">Find an internship</Link>
-                            </div>
-                        </Rv>
-                    ) : (
-                        <Rv className="sd-card sd-none">
-                            <span className="ic"><QIcon n="book" /></span>
-                            <h3>No courses <em>yet</em></h3>
-                            <p>Enroll in a course and your progress shows up here.</p>
-                            <Btn href={route('catalog.courses')}>Browse courses</Btn>
-                        </Rv>
-                    )}
-
                     <Rv className="sd-card sd-list">
                         <div className="sd-cardhead"><h3>Your courses</h3><span>{done}/{enrolled.length} completed</span></div>
                         <div className="trk big"><Bar pct={enrolled.length ? Math.round((done / enrolled.length) * 100) : 0} style={{ background: '#2EC4B6' }} /></div>
-                        {enrolled.length ? enrolled.map((c) => (
-                            <Link key={c.id} href={route('student.course', c.id)} className="sd-crow">
-                                <span className={cx('tick', c.progress >= 100 && 'ok')}>{c.progress >= 100 ? '✓' : ''}</span>
-                                <div className="min-w-0 flex-1"><h4 className={c.progress >= 100 ? 'done' : ''}>{c.title}</h4><p>{c.teacher}</p></div>
-                                <div className="sd-bar"><span style={{ width: `${c.progress}%` }} /></div>
-                                <em>{c.progress}%</em>
-                            </Link>
-                        )) : <Empty title="Nothing here yet" text="Your enrolled courses will be listed here." />}
+                        {enrolled.length ? (
+                            <div className="sx-cgrid">
+                                {enrolled.map((c) => (
+                                    <Link key={c.id} href={route('student.course', c.id)} className="sx-ccard">
+                                        <Ring pct={c.progress} />
+                                        <div><h4>{c.title}</h4><p>{c.teacher}</p></div>
+                                        <Arrow />
+                                    </Link>
+                                ))}
+                            </div>
+                        ) : <Empty icon="book" title="Start your first course" text="Your progress and certificates will live here." href={route('catalog.courses')} action="Browse courses" />}
                     </Rv>
+                <Quotes />
+                <Rv className="sd-cats">
+                    <p>Explore by topic</p>
+                    <div>
+                        {CATS.map(([name, bg, fg]) => (
+                            <Link key={name} href={route('catalog.courses', { category: name })} className="cat" style={{ background: bg, color: fg }}>{name}</Link>
+                        ))}
+                    </div>
+                </Rv>
                 </div>
 
                 <div className="sd-colR">
@@ -434,24 +385,11 @@ export default function Dashboard({ stats, enrolled, courses, offers, applicatio
                                 <div className="min-w-0 flex-1"><h4>{a.title}</h4><p>{a.company}</p></div>
                                 <Badge value={a.status} />
                             </Link>
-                        )) : <Empty title="No applications yet" text="Apply to an internship and follow it here." />}
+                        )) : <Empty icon="briefcase" title="No applications yet" text="Apply to an internship and follow it here." href={route('catalog.internships')} action="See internships" />}
                     </Rv>
 
                     {activity && <TipCard />}
                 </div>
-            </section>
-
-            {/* Inspiration */}
-            <section className="sd-insp">
-                <Quotes />
-                <Rv className="sd-cats">
-                    <p>Explore by topic</p>
-                    <div>
-                        {CATS.map(([name, bg, fg]) => (
-                            <Link key={name} href={route('catalog.courses', { category: name })} className="cat" style={{ background: bg, color: fg }}>{name}</Link>
-                        ))}
-                    </div>
-                </Rv>
             </section>
 
             {courses.length > 0 && (
@@ -824,4 +762,46 @@ html[data-theme="dark"] .sd-quote .dots button.on{background:#FFC857!important}
 html[data-theme="dark"] .sd-cats .cat:not(:first-child){color:#0E1230!important}
 html[data-theme="dark"] .sd-cats .cat:first-child{color:#fff!important}
 html[data-theme="dark"] .sd-cats .cat:nth-child(3){background:#FF8FA3!important}
+.sx-stage{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1rem;margin-bottom:1.2rem;border-radius:2.2rem;background:radial-gradient(60% 90% at 80% 20%,#2D2A78 0,transparent 70%),radial-gradient(40% 60% at 0% 100%,#173B55 0,transparent 70%),#0F1236;color:#FBF6EA;box-shadow:0 40px 60px -45px rgba(20,23,58,.8)}
+.sx-copy{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:2rem 0 2rem 2.4rem}
+.sx-eyebrow{display:flex;align-items:center;gap:.6rem;margin:0;font:600 .7rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#FFC857}
+.sx-eyebrow i{width:2rem;height:1px;background:#FFC857}
+.sx-stage h1{margin:.7rem 0 0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(2.2rem,3.8vw,3.4rem);line-height:1;color:#FBF6EA}
+.sx-stage h1 em{color:#A9A4FF}
+.sx-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.2rem}
+.sx-chips button{max-width:14rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.35rem .8rem;border-radius:999px;border:1px solid rgba(251,246,234,.25);background:transparent;color:#D9DBF5;font-size:.78rem;cursor:pointer;transition:.2s}
+.sx-chips button:hover{border-color:#FFC857;color:#fff}
+.sx-chips button[aria-pressed=true]{background:#FFC857;border-color:#FFC857;color:#14173A;font-weight:600}
+.sx-cur{margin-top:1.2rem;animation:sx-in .5s both}
+@keyframes sx-in{from{opacity:0;transform:translateY(10px)}}
+.sx-cur small{font:600 .66rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#A9ACD8}
+.sx-cur h2{margin:.35rem 0 0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(1.6rem,2.6vw,2.3rem);line-height:1.05;color:#FBF6EA}
+.sx-pct{display:flex;align-items:flex-end;gap:.9rem;margin-top:.5rem}
+.sx-pct b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:4.6rem;line-height:.9;color:#FFC857}
+.sx-pct b i{font-style:normal;font-size:2rem}
+.sx-pct span{padding-bottom:.45rem;font-size:.9rem;color:#C9CBE6}
+.sx-lead{max-width:26rem;margin:1.2rem 0 0;line-height:1.6;color:#C9CBE6}
+.sx-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:1.3rem}
+.sx-ghost{padding:.7rem 1.2rem;border-radius:999px;border:1px solid rgba(251,246,234,.3);color:#FBF6EA;font-weight:600;font-size:.9rem;text-decoration:none}
+.sx-ghost:hover{background:rgba(251,246,234,.1)}
+.sx-3d{position:relative;height:29rem;min-width:0}
+.sx-hint{position:absolute;right:1.4rem;bottom:1rem;font:600 .62rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#8D91C4;pointer-events:none}
+.sx-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.8rem;margin-top:1rem}
+.sx-ccard{display:flex;align-items:center;gap:.9rem;padding:.9rem 1rem;border-radius:1.2rem;border:1px solid rgba(20,23,58,.1);text-decoration:none;color:#14173A;transition:transform .25s,box-shadow .25s,border-color .25s}
+.sx-ccard:hover{transform:translateY(-3px);border-color:#6A63F5;box-shadow:0 18px 30px -22px rgba(75,69,232,.8)}
+.sx-ccard>div{flex:1;min-width:0}.sx-ccard h4{margin:0;font-size:.92rem;font-weight:600;line-height:1.3}.sx-ccard p{margin:.15rem 0 0;font-size:.76rem;color:#6B6F8F}
+.sx-ring{position:relative;flex:none;width:52px;height:52px;display:grid;place-items:center}
+.sx-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.sx-ring circle{fill:none;stroke:rgba(20,23,58,.1);stroke-width:5}
+.sx-ring circle.v{stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+.sx-ring b{font-size:.7rem;font-weight:700}
+.sx-empty{display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center;padding:1.4rem 1rem}
+.sx-empty .ic{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:#E8E6FF;color:#4B45E8;margin-bottom:.3rem}
+.sx-emptybtn{margin-top:.5rem;padding:.5rem 1rem;border-radius:999px;background:#14173A;color:#FBF6EA;font-size:.82rem;font-weight:600;text-decoration:none}
+@media (max-width:860px){.sx-stage{grid-template-columns:1fr}.sx-copy{padding:1.6rem 1.4rem 0}.sx-3d{height:21rem}}
+@media (prefers-reduced-motion:reduce){.sx-cur{animation:none}}
+.sd-colL .sd-quote,.sd-colL .sd-cats{margin:0}
+html[data-theme="dark"] .sx-stage .sd-btn.is-cream{background:#FBF6EA;color:#14173A}
+html[data-theme="dark"] .sx-stage .sx-chips button[aria-pressed=true]{background:#FFC857;color:#14173A}
+html[data-theme="dark"] .sd-stats .sd-tilt3[style*="20, 184, 166"]{color:#06241F!important}
 `;

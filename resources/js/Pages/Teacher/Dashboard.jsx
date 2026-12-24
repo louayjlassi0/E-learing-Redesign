@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
-import Scene3D from '@/Components/Scene3D';
+import { CourseOrbit } from '@/Components/Worlds3D';
 import { Avatar, cx } from '@/Components/UI';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;600&display=swap';
@@ -212,47 +212,53 @@ export default function Dashboard({ stats, pending, courses = [], weekly = [], q
     const doneCount = steps.filter((s) => s.done).length;
     const topMax = Math.max(1, ...courses.map((c) => c.students));
     const weekTotal = weekly.reduce((n, w) => n + w.count, 0);
+    const [pick, setPick] = useState(courses[0]?.id);
+    const cur = courses.find((c) => c.id === pick) || courses[0];
 
     return (
         <AppLayout title="Teacher overview" bare backdrop={<Backdrop />}>
             <Head><link rel="stylesheet" href={FONTS} /></Head>
             <style>{CSS}</style>
 
-            {/* 1. Hero + setup checklist */}
-            <section className="tdv-top">
-                <div className="td-hero tdv-hero">
-                    <div className="td-hero-text">
-                        <p className="td-eyebrow"><i />Teacher studio</p>
-                        <h1 className="td-h1"><Greeting />,<br /><em>{first}.</em></h1>
-                        <p className="td-lead">
-                            {stats.pending > 0
-                                ? <>You have <b>{stats.pending}</b> application{stats.pending === 1 ? '' : 's'} waiting for your decision.</>
-                                : <>Your queue is clear. A good moment to improve a lesson or post a new offer.</>}
-                        </p>
-                        <div className="td-cta">
-                            <Link href={route('teacher.courses')} className="td-big">Manage courses <Icon d={ICONS.arrow} className="h-4 w-4" /></Link>
-                            <Link href={route('teacher.applications')} className="td-link">Review applications</Link>
+            {/* 1. Stage: greeting, setup steps and the course orbit */}
+            <section className="tx-stage" data-sw-keep="">
+                <div className="tx-copy">
+                    <p className="tx-eyebrow"><i />Teacher studio</p>
+                    <h1><Greeting />, <em>{first}.</em></h1>
+                    <p className="tx-lead">
+                        {stats.pending > 0
+                            ? <>You have <b>{stats.pending}</b> application{stats.pending === 1 ? '' : 's'} waiting for your decision.</>
+                            : <>Your queue is clear. A good moment to improve a lesson or post a new offer.</>}
+                    </p>
+                    {cur && (
+                        <div className="tx-cur">
+                            {courses.length > 1 && (
+                                <div className="tx-chips" role="group" aria-label="Choose a course">
+                                    {courses.slice(0, 5).map((c) => <button key={c.id} type="button" aria-pressed={c.id === cur.id} onClick={() => setPick(c.id)}>{c.title}</button>)}
+                                </div>
+                            )}
+                            <Link key={cur.id} href={route('teacher.lessons', cur.id)} className="tx-card">
+                                <span><b>{cur.students}</b><small>students</small></span>
+                                <span><b>{cur.lessons}</b><small>lessons</small></span>
+                                <span><b>{cur.rating ? `★ ${cur.rating}` : '–'}</b><small>rating</small></span>
+                                <Icon d={ICONS.arrow} className="h-4 w-4" />
+                            </Link>
                         </div>
-                    </div>
-                    <div className="td-scene" aria-hidden="true">
-                        <Scene3D scene="teacher" className="td-canvas" />
-                        <span className="td-tag" style={{ left: '2%', top: '14%' }}>{stats.students} students</span>
-                        <span className="td-tag" style={{ right: '2%', top: '6%', animationDelay: '-2s' }}>{stats.courses} courses</span>
+                    )}
+                    <div className="tx-acts">
+                        <Link href={route('teacher.courses')} className="tx-go">{stats.courses ? 'Manage courses' : 'Create a course'} <Icon d={ICONS.arrow} className="h-4 w-4" /></Link>
+                        <Link href={route('teacher.applications')} className="tx-ghost">Review applications</Link>
                     </div>
                 </div>
-                <Rv delay={120} className="tdv-fill">
-                    <div className="td-card tdv-setup">
-                        <header><h3>Getting set up</h3><span>{doneCount === steps.length ? 'All done' : `${steps.length - doneCount} to go`}</span></header>
-                        <div className="tdv-setup-body">
-                            <Ring value={doneCount} total={steps.length} />
-                            <ul>
-                                {steps.map((s) => (
-                                    <li key={s.t} className={s.done ? 'done' : ''}><span className="td-tick">{s.done && <Icon d={ICONS.check} className="h-3.5 w-3.5" />}</span>{s.t}</li>
-                                ))}
-                            </ul>
-                        </div>
-                    </div>
-                </Rv>
+                <div className="tx-3d">
+                    <CourseOrbit courses={courses} active={cur?.id} onPick={setPick} />
+                    <span className="tx-hint">{courses.length ? 'Each planet is a course · tap one · drag to turn' : 'Your courses will orbit here'}</span>
+                </div>
+                {doneCount < steps.length && (
+                    <ol className="tx-steps" aria-label="Getting set up">
+                        {steps.map((s, i) => <li key={s.t} className={s.done ? 'done' : ''}><span>{s.done ? '✓' : i + 1}</span>{s.t}</li>)}
+                    </ol>
+                )}
             </section>
 
             {/* 2. Numbers */}
@@ -565,4 +571,32 @@ const CSS = `
 html[data-theme="dark"] .tdv-bars .tdv-bar span{background:#7D78F5}
 html[data-theme="dark"] .tdv-bars .tdv-bar.now span{background:#2EC4B6}
 html[data-theme="dark"] .tdv-bar em,html[data-theme="dark"] .tdv-bar small{opacity:.85}
+.tx-stage{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-bottom:1.2rem;border-radius:2.2rem;background:radial-gradient(60% 80% at 78% 30%,#2D2A78 0,transparent 70%),radial-gradient(40% 60% at 0% 100%,#14454C 0,transparent 70%),#0F1236;color:#FBF6EA;box-shadow:0 40px 60px -45px rgba(20,23,58,.8)}
+.tx-copy{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:2rem 0 2rem 2.4rem}
+.tx-eyebrow{display:flex;align-items:center;gap:.6rem;margin:0;font:600 .7rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#FFC857}
+.tx-eyebrow i{width:2rem;height:1px;background:#FFC857}
+.tx-stage h1{margin:.7rem 0 0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:clamp(2.2rem,3.8vw,3.4rem);line-height:1;color:#FBF6EA}
+.tx-stage h1 em{color:#6FE0D4}
+.tx-lead{max-width:27rem;margin:.9rem 0 0;line-height:1.6;color:#C9CBE6}.tx-lead b{color:#FFC857}
+.tx-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:1.2rem}
+.tx-chips button{max-width:13rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.35rem .8rem;border-radius:999px;border:1px solid rgba(251,246,234,.25);background:transparent;color:#D9DBF5;font-size:.78rem;cursor:pointer;transition:.2s}
+.tx-chips button:hover{border-color:#FFC857;color:#fff}
+.tx-chips button[aria-pressed=true]{background:#FFC857;border-color:#FFC857;color:#14173A;font-weight:600}
+.tx-card{display:inline-flex;align-items:center;gap:1.6rem;margin-top:.9rem;padding:.8rem 1.2rem;border-radius:1.1rem;border:1px solid rgba(251,246,234,.18);background:rgba(255,255,255,.06);color:#FBF6EA;text-decoration:none;animation:tx-in .45s both;transition:background .2s}
+.tx-card:hover{background:rgba(255,255,255,.13)}
+.tx-card b{display:block;white-space:nowrap;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:1.9rem;line-height:1}.tx-card small{font:600 .6rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#A9ACD8}
+@keyframes tx-in{from{opacity:0;transform:translateY(8px)}}
+.tx-acts{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.3rem}
+.tx-go,.tx-ghost{display:inline-flex;align-items:center;gap:.5rem;padding:.75rem 1.25rem;border-radius:999px;font-weight:600;font-size:.9rem;text-decoration:none}
+.tx-go{background:#FBF6EA;color:#14173A}.tx-ghost{border:1px solid rgba(251,246,234,.3);color:#FBF6EA}.tx-ghost:hover{background:rgba(251,246,234,.1)}
+html[data-theme="dark"] .tx-go{background:#FBF6EA;color:#14173A}
+html[data-theme="dark"] .tx-chips button[aria-pressed=true]{background:#FFC857;color:#14173A}
+.tx-3d{position:relative;height:29rem;min-width:0}
+.tx-hint{position:absolute;left:0;right:0;bottom:.8rem;text-align:center;font:600 .6rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;color:#8D91C4;pointer-events:none}
+.tx-steps{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:0;padding:0;list-style:none;border-top:1px solid rgba(251,246,234,.14)}
+.tx-steps li{display:flex;align-items:center;gap:.6rem;padding:.9rem 1.2rem;font-size:.82rem}
+.tx-steps li span{display:grid;place-items:center;flex:none;width:1.5rem;height:1.5rem;border-radius:50%;border:1px solid rgba(251,246,234,.4);font-size:.72rem}
+.tx-steps li.done{color:#8D91C4}.tx-steps li.done span{background:#2EC4B6;border-color:#2EC4B6;color:#0F1236}
+@media(max-width:860px){.tx-card{gap:1rem}.tx-stage{grid-template-columns:1fr}.tx-copy{padding:1.6rem 1.4rem 0}.tx-3d{height:22rem}.tx-steps{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.tx-card{animation:none}}
 `;

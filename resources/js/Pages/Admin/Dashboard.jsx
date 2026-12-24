@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import { CountUp } from '@/Components/StudentKit';
+import { PlatformGlobe } from '@/Components/Worlds3D';
 import { AX_CSS, Backdrop, Board, FONTS, Fade, INK, Palette, useTilt } from '@/Components/AdminKit';
 
 /*  Bento layout. Required props: stats, perCourse.
@@ -81,7 +82,6 @@ export default function Dashboard({ stats, perCourse, queue = [], activity = [],
     const [palOpen, setPalOpen] = useState(false);
     const [hov, setHov] = useState(null);
     const [all, setAll] = useState(false);
-    const vTilt = useTilt(4);
 
     useEffect(() => { const t = setTimeout(() => setGrown(true), 300); return () => clearTimeout(t); }, []);
 
@@ -143,34 +143,36 @@ export default function Dashboard({ stats, perCourse, queue = [], activity = [],
                 {/* Row 1: the verdict and the shortcuts */}
                 <div className="bn-grid">
                     <Fade delay={50} className="c12">
-                        <section {...vTilt} className={`ax-verdict bn-verdict${urgent ? '' : ' ok'}`} aria-live="polite">
-                            <span className="glow" aria-hidden="true" />
-                            <div className="row">
-                                <div>
-                                    <p className="k">{greet(now.getHours())}, {first}.{urgent ? ' You have' : ''}</p>
-                                    {urgent ? <Board text={String(stats.waiting)} label={`${stats.waiting} waiting`} /> : <Board text="all clear" label="All clear" />}
-                                </div>
-                                <div className="side">
-                                    <p className="s">{urgent
-                                        ? <>{stats.waiting === 1 ? 'item' : 'items'} waiting for your approval. Courses and offers stay hidden from students until you decide.</>
-                                        : 'Nothing is waiting for you. Everything submitted has been reviewed.'}</p>
-                                    {urgent
-                                        ? <Link href={route('admin.moderation')} className="ax-btn hot">Open the review queue <i>→</i></Link>
-                                        : <Link href={route('admin.users')} className="ax-btn">Manage users <i>→</i></Link>}
-                                </div>
+                        <section className={`ad-stage${urgent ? '' : ' ok'}`} data-sw-keep="" aria-live="polite">
+                            <div className="ad-copy">
+                                <p className="k">{greet(now.getHours())}, {first}.{urgent ? ' You have' : ''}</p>
+                                {urgent ? <Board text={String(stats.waiting)} label={`${stats.waiting} waiting`} /> : <Board text="all clear" label="All clear" />}
+                                <p className="s">{urgent
+                                    ? <>{stats.waiting === 1 ? 'item' : 'items'} waiting for your approval. Courses and offers stay hidden from students until you decide.</>
+                                    : 'Nothing is waiting for you. Everything submitted has been reviewed.'}</p>
+                                {queue.length > 0 && (
+                                    <ul className="q" aria-label="Waiting for review">
+                                        {queue.slice(0, 3).map((q) => (
+                                            <li key={`${q.kind}${q.id}`}>
+                                                <Link href={route('admin.moderation')}>
+                                                    <span className="kd">{q.kind === 'course' ? 'Course' : 'Offer'}</span>
+                                                    <b>{q.title}</b><small>{q.by}</small><i aria-hidden="true">→</i>
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                                {urgent
+                                    ? <Link href={route('admin.moderation')} className="ad-go hot">Open the review queue <i>→</i></Link>
+                                    : <Link href={route('admin.users')} className="ad-go">Manage users <i>→</i></Link>}
                             </div>
-                            {queue.length > 0 && (
-                                <ul className="q" aria-label="Waiting for review">
-                                    {queue.slice(0, 3).map((q) => (
-                                        <li key={`${q.kind}${q.id}`}>
-                                            <Link href={route('admin.moderation')}>
-                                                <span className="kd">{q.kind === 'course' ? 'Course' : 'Offer'}</span>
-                                                <b>{q.title}</b><small>{q.by}</small><i aria-hidden="true">→</i>
-                                            </Link>
-                                        </li>
-                                    ))}
+                            <div className="ad-3d">
+                                <PlatformGlobe roles={roles} users={stats.users} />
+                                <ul className="ad-legend">
+                                    {(roles ? [['Students', roles.student, '#2EC4B6'], ['Teachers', roles.teacher, '#FFC857'], ['Admins', roles.admin, '#FF8FA3']] : [['Accounts', stats.users, '#2EC4B6']])
+                                        .map(([l, v, c]) => <li key={l}><i style={{ background: c }} /><b>{v}</b>{l}</li>)}
                                 </ul>
-                            )}
+                            </div>
                         </section>
                     </Fade>
 
@@ -282,11 +284,6 @@ export default function Dashboard({ stats, perCourse, queue = [], activity = [],
                     </Fade>
                 </div>
 
-                {ranked.length > 0 && (
-                    <div className="ax-marq" aria-hidden="true">
-                        <div>{[0, 1].map((k) => <span key={k}>{ranked.map((c) => <em key={c.id}>{c.title}<b>{c.count}</b></em>)}</span>)}</div>
-                    </div>
-                )}
             </div>
             <Palette open={palOpen} onClose={() => setPalOpen(false)} items={cmds} />
         </AppLayout>
@@ -369,4 +366,23 @@ const CSS = `
 @media(max-width:1100px){.bn-verdict .row{flex-wrap:wrap}.bn-grid>.c7,.bn-grid>.c5{grid-column:1/-1}.bn-acts{grid-template-columns:1fr 1fr}.bn-verdict{grid-template-columns:1fr}.bn-verdict .q{padding:1rem 0 0;border-left:0;border-top:1px dashed rgba(251,246,234,.25)}.bn-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.bn-share{grid-template-columns:1fr}.bn-donut{max-width:10rem;margin:0 auto}.bn-acts{grid-template-columns:1fr}.bn-verdict{grid-template-columns:1fr}.bn-verdict .q{padding:1rem 0 0;border-left:0;border-top:1px dashed rgba(251,246,234,.25)}.bars a{grid-template-columns:.7rem minmax(0,1fr) 2rem}.bars .tr{display:none}.bn-conn{grid-template-columns:1fr 1fr}.bn-kpi>b{font-size:3.2rem}.bn-verdict .q a{grid-template-columns:auto minmax(0,1fr) auto}.bn-verdict .q small{display:none}.ax-eye .hint{display:none}}
 @media(prefers-reduced-motion:reduce){.bn-feed li,.bn-pulse li,.bn-conn .n,.bn-act.hot .bdg{animation:none}}
+.ad-stage{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);border-radius:2.2rem;background:radial-gradient(55% 80% at 76% 45%,#2D2A78 0,transparent 70%),radial-gradient(40% 60% at 0% 0%,#3A2350 0,transparent 70%),#0F1236;color:#FBF6EA;box-shadow:0 40px 60px -45px rgba(20,23,58,.8)}
+.ad-copy{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.9rem;min-width:0;padding:2rem 0 2rem 2.4rem}
+.ad-copy .k{margin:0;font:600 .72rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#FFC857}
+.ad-stage .board{font-size:clamp(5rem,9vw,7.5rem)}.ad-stage.ok .board{font-size:clamp(2.2rem,4vw,3.4rem)}
+.ad-stage .fl{background:#1E2350;color:#A9A4FF}.ad-stage.ok .fl{background:#1E2350;color:#6FE0D4}
+.ad-copy .s{max-width:27rem;margin:0;line-height:1.55;color:#C9CBE6}
+.ad-copy .q{align-self:stretch;display:grid;gap:.45rem;margin:0;padding:0;list-style:none}
+.ad-copy .q a{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:.8rem;padding:.55rem .8rem;border-radius:.8rem;background:rgba(255,255,255,.07);color:#FBF6EA;text-decoration:none;transition:background .2s,transform .2s}
+.ad-copy .q a:hover{background:rgba(255,255,255,.15);transform:translateX(5px)}
+.ad-copy .q .kd{padding:.12rem .5rem;border-radius:.35rem;background:#FFC857;color:#14173A;font:600 .64rem 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase}
+.ad-copy .q b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ad-copy .q small{font:400 .72rem 'JetBrains Mono',monospace;color:#C4C9E6}.ad-copy .q i{font-style:normal;color:#FFC857}
+.ad-go{display:inline-flex;align-items:center;gap:.6rem;margin-top:.2rem;padding:.75rem 1.25rem;border-radius:999px;background:#FBF6EA;color:#14173A;font-weight:600;font-size:.9rem;text-decoration:none}
+.ad-go i{font-style:normal}.ad-go.hot{background:#FFC857}
+html[data-theme="dark"] .ad-go{background:#FBF6EA;color:#14173A}html[data-theme="dark"] .ad-go.hot{background:#FFC857}
+html[data-theme="dark"] .ad-stage .fl{background:#1E2350;color:#A9A4FF}
+.ad-3d{position:relative;height:30rem;min-width:0}
+.ad-legend{position:absolute;left:0;right:0;bottom:.8rem;display:flex;justify-content:center;flex-wrap:wrap;gap:1.2rem;margin:0;padding:0;list-style:none;font-size:.78rem;color:#C9CBE6;pointer-events:none}
+.ad-legend li{display:flex;align-items:center;gap:.4rem}.ad-legend i{width:.55rem;height:.55rem;border-radius:50%}.ad-legend b{color:#fff}
+@media(max-width:860px){.ad-copy .q small{display:none}.ad-copy .q a{grid-template-columns:auto minmax(0,1fr) auto}.ad-stage{grid-template-columns:1fr}.ad-copy{padding:1.6rem 1.4rem 0}.ad-3d{height:22rem}}
 `;
