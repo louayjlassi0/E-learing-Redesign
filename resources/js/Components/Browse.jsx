@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import VenomField from '@/Components/Venom';
+import { A3_CSS, BookStack, Briefcase, PaperPlane } from '@/Components/Art3D';
+import BookCover, { BOOK_CSS } from '@/Components/BookCover';
 
 /* Shared building blocks for the Courses and Internships pages (Stepwise look). */
 
@@ -31,7 +33,7 @@ export function Pop({ children, delay = 0, className = '' }) {
 export function BrowsePage({ children }) {
     return (
         <div className="bw">
-            <style>{CSS}</style>
+            <style>{CSS}{BOOK_CSS}{A3_CSS}{LOAD_CSS}</style>
             <VenomField />
             <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
                 <filter id="bw-liquid" x="-10%" y="-10%" width="120%" height="120%">
@@ -72,33 +74,15 @@ const Arrow = () => (
 );
 
 function ArtStack() {
-    const slabs = [['#6A63F5', '#3B35C4', '#4B45E8', 150], ['#2EC4B6', '#12857A', '#1FA396', 112], ['#FFC857', '#D9930F', '#F2AE2E', 74], ['#FF8FA3', '#C23F5B', '#E9647F', 36]];
-    return (
-        <svg viewBox="0 0 300 260" className="bw-art" aria-hidden="true">
-            {slabs.map(([t, l, r, y], i) => (
-                <g key={y} className="bw-slab" style={{ animationDelay: `${i * 0.35}s` }}>
-                    <path d={`M30 ${y} L150 ${y + 56} L150 ${y + 80} L30 ${y + 24}Z`} fill={l} />
-                    <path d={`M270 ${y} L150 ${y + 56} L150 ${y + 80} L270 ${y + 24}Z`} fill={r} />
-                    <path d={`M150 ${y - 56} L270 ${y} L150 ${y + 56} L30 ${y}Z`} fill={t} />
-                </g>
-            ))}
-        </svg>
-    );
+    return <div className="bw-art"><BookStack /></div>;
 }
 
 function ArtRoute() {
     return (
-        <svg viewBox="0 0 300 260" className="bw-art" aria-hidden="true">
-            <path className="bw-route" d="M20 220 C 80 220, 80 120, 140 130 S 220 60, 280 40" fill="none" stroke="#14173A" strokeWidth="3" strokeDasharray="2 10" strokeLinecap="round" />
-            {[[20, 220, '#6A63F5'], [140, 130, '#2EC4B6'], [280, 40, '#FFB938']].map(([x, y, c], i) => (
-                <g key={i} transform={`translate(${x} ${y})`}>
-                    <g className="bw-pin" style={{ animationDelay: `${i * 0.5}s` }}>
-                        <path d="M0 0 C -22 -26, -22 -52, 0 -52 C 22 -52, 22 -26, 0 0Z" fill={c} />
-                        <circle cx="0" cy="-33" r="8" fill="#FBF6EA" />
-                    </g>
-                </g>
-            ))}
-        </svg>
+        <div className="bw-art is-route">
+            <div className="case"><Briefcase /></div>
+            <div className="plane"><PaperPlane /></div>
+        </div>
     );
 }
 
@@ -175,13 +159,75 @@ export function ResultsLine({ count, noun, onClear }) {
     );
 }
 
-export function Empty({ title, text, onClear }) {
+const EMPTY_ART = {
+    course: (
+        <svg viewBox="0 0 120 100" aria-hidden="true">
+            <path d="M14 26 Q37 14 60 28 Q83 14 106 26 V80 Q83 68 60 82 Q37 68 14 80 Z" fill="#fff" stroke="#14173A" strokeWidth="3" strokeLinejoin="round" />
+            <path d="M60 28 V82 M24 38 q13 -5 26 2 M24 50 q13 -5 26 2 M70 40 q13 -7 26 -2 M70 52 q13 -7 26 -2" fill="none" stroke="#6A63F5" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+    ),
+    internship: (
+        <svg viewBox="0 0 120 100" aria-hidden="true">
+            <path d="M42 30 V20 q0 -6 6 -6 h24 q6 0 6 6 v10" fill="none" stroke="#14173A" strokeWidth="4" />
+            <rect x="14" y="30" width="92" height="58" rx="12" fill="#FFC857" stroke="#14173A" strokeWidth="3" />
+            <path d="M14 52 q46 20 92 0" fill="none" stroke="#14173A" strokeWidth="3" />
+            <rect x="52" y="54" width="16" height="14" rx="4" fill="#fff" stroke="#14173A" strokeWidth="3" />
+        </svg>
+    ),
+};
+
+export function Empty({ title, text, onClear, kind = 'course' }) {
     return (
         <div className="bw-empty">
-            <span>0</span>
+            <span className="bw-eart">{EMPTY_ART[kind] || EMPTY_ART.course}</span>
             <h2>{title}</h2>
             <p>{text}</p>
             {onClear && <button type="button" onClick={onClear} className="bw-vpill" style={{ background: '#14173A', color: '#fff' }}>Clear filters</button>}
+        </div>
+    );
+}
+
+/** True while a filter or search visit is running. Waits a moment first so fast replies do not flash. */
+export function useLoading() {
+    const [loading, setLoading] = useState(false);
+    const timer = useRef(null);
+    useEffect(() => () => clearTimeout(timer.current), []);
+    const visit = useRef({
+        onStart: () => { clearTimeout(timer.current); timer.current = setTimeout(() => setLoading(true), 120); },
+        onFinish: () => { clearTimeout(timer.current); setLoading(false); },
+    });
+    return [loading, visit.current];
+}
+
+const Bone = ({ w, h, r = '.6rem', style }) => <i className="bw-bone" style={{ width: w, height: h, borderRadius: r, ...style }} />;
+
+export function CourseSkeletons({ count = 6 }) {
+    return (
+        <div className="bw-grid" role="status" aria-label="Loading courses">
+            {Array.from({ length: count }, (_, i) => (
+                <div key={i} className="bw-skel">
+                    <Bone w="4.5rem" h=".8rem" />
+                    <Bone w="8rem" h="11rem" r=".5rem" style={{ alignSelf: 'center', margin: '.6rem 0' }} />
+                    <Bone w="80%" h="1.6rem" />
+                    <Bone w="45%" h=".8rem" />
+                    <Bone w="100%" h=".8rem" />
+                    <div className="row"><Bone w="7rem" h=".9rem" /><Bone w="5.5rem" h="2.4rem" r="99px" /></div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+export function OfferSkeletons({ count = 4 }) {
+    return (
+        <div className="bw-list" role="status" aria-label="Loading internships">
+            {Array.from({ length: count }, (_, i) => (
+                <div key={i} className="bw-skel is-row">
+                    <Bone w="3.6rem" h="3.6rem" r="1.1rem" />
+                    <div className="mid"><Bone w="60%" h="1.5rem" /><Bone w="40%" h=".8rem" /><Bone w="85%" h=".8rem" /></div>
+                    <Bone w="7rem" h="2.6rem" r="99px" />
+                </div>
+            ))}
         </div>
     );
 }
@@ -200,7 +246,7 @@ export function CourseTile({ course: c, featured, delay = 0 }) {
                         {top && <em className="hot">Top rated</em>}
                     </span>
                 </div>
-                <div className="bw-num"><b>{String(c.lessons).padStart(2, '0')}</b><span>lessons</span></div>
+                <div className="bw-book"><BookCover category={c.category} lessons={c.lessons} /></div>
                 <h3>{c.title}</h3>
                 <p className="bw-by">by {c.teacher} · {c.level}</p>
                 <p className="bw-desc">{c.description}</p>
@@ -268,10 +314,8 @@ const CSS = `
 @keyframes bw-up{to{opacity:1;transform:none}}
 .bw-artwrap{display:flex;justify-content:center}
 .bw-art{width:100%;max-width:380px;overflow:visible}
-.bw-slab{animation:bw-bob 5s ease-in-out infinite}
+.bw-art.is-route{position:relative;padding:3.5rem 2rem 0 0}.bw-art.is-route .case{width:88%}.bw-art.is-route .plane{position:absolute;right:-1rem;top:-1rem;width:46%}
 @keyframes bw-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.bw-pin{animation:bw-bob 4s ease-in-out infinite}
-.bw-route{animation:bw-dash 14s linear infinite}
 @keyframes bw-dash{to{stroke-dashoffset:-240}}
 
 .bw-search{position:relative;display:flex;align-items:center;gap:.7rem;max-width:36rem;margin-top:1.8rem;padding:0 .6rem 0 1.2rem;background:#fff;border:1.5px solid var(--ink);border-radius:999px;box-shadow:0 14px 30px -20px rgba(20,23,58,.6);transition:box-shadow .3s,transform .3s}
@@ -331,13 +375,11 @@ const CSS = `
 .bw-tags{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end}
 .bw-tags em{font:700 .68rem Inter,sans-serif;font-style:normal;padding:.22rem .6rem;border-radius:999px;background:var(--ink);color:#fff}
 .bw-tags em.hot{background:#FFB938;color:var(--ink)}
-.bw-num{display:flex;align-items:baseline;gap:.6rem;margin:1.2rem 0 .2rem}
-.bw-num b{font-family:var(--serif);font-weight:400;font-size:6.5rem;line-height:.85;color:transparent;-webkit-text-stroke:1.5px var(--fg);transition:color .5s,transform .5s}
-.bw-course:hover .bw-num b{color:var(--ac);-webkit-text-stroke-color:var(--ac)}
-.bw-num span{font:700 .7rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--fg)}
+.bw-book{display:flex;justify-content:center;height:11.5rem;margin:1.1rem 0 1.2rem}
 .bw-course h3{margin:auto 0 0;font-family:var(--serif);font-weight:400;font-size:2rem;line-height:1.02;letter-spacing:-.01em}
 .bw-cell.is-feat .bw-course h3{font-size:3rem}
-.bw-cell.is-feat .bw-num b{font-size:9rem}
+.bw-cell.is-feat .bw-book{position:absolute;right:3rem;top:4rem;height:14.5rem;margin:0}
+.bw-cell.is-feat .bw-course h3,.bw-cell.is-feat .bw-by,.bw-cell.is-feat .bw-desc{max-width:calc(100% - 16rem)}
 .bw-by{margin:.5rem 0 0;font-size:.85rem;color:#4A4E72}
 .bw-desc{margin:.6rem 0 0;font-size:.9rem;line-height:1.5;color:#3C4068;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bw-cell.is-feat .bw-desc{-webkit-line-clamp:3;max-width:34rem}
@@ -361,7 +403,8 @@ const CSS = `
 .bw-oend small{font-size:.75rem;color:rgba(255,255,255,.45)}
 
 .bw-empty{display:grid;justify-items:center;gap:.5rem;padding:4rem 1.5rem;text-align:center;border:1.5px dashed rgba(20,23,58,.25);border-radius:2rem}
-.bw-empty span{font-family:var(--serif);font-size:6rem;line-height:1;color:#D9D3F7}
+.bw-eart{display:block;width:7.5rem;animation:bw-bob 3.4s ease-in-out infinite}.bw-eart svg{display:block;width:100%}
+@keyframes bw-bob{50%{transform:translateY(-7px) rotate(-2deg)}}
 .bw-empty h2{margin:0;font-family:var(--serif);font-weight:400;font-size:2.2rem}
 .bw-empty p{margin:0 0 1rem;color:#5A5E80}
 
@@ -382,7 +425,8 @@ const CSS = `
   .bw-grid{grid-template-columns:1fr}
   .bw-cell.is-feat{grid-column:auto}
   .bw-cell.is-feat .bw-course h3{font-size:2.2rem}
-  .bw-cell.is-feat .bw-num b{font-size:6.5rem}
+  .bw-cell.is-feat .bw-book{position:static;height:11.5rem;margin:1.1rem 0 1.2rem}
+  .bw-cell.is-feat .bw-course h3,.bw-cell.is-feat .bw-by,.bw-cell.is-feat .bw-desc{max-width:none}
   .bw-course{min-height:20rem}
   .bw-filters{border-radius:1.6rem}
   .bw-figs{gap:1.6rem}
@@ -390,5 +434,18 @@ const CSS = `
   .bw-otags{grid-column:1/3;grid-row:auto}
   .bw-oend{grid-column:1/3;flex-direction:row;justify-content:space-between;align-items:center}
 }
-@media (prefers-reduced-motion:reduce){.bw-in,.bw-pop,.bw-ribbon path{animation:none;opacity:1;transform:none;stroke-dashoffset:0;transition:none}.bw-slab,.bw-pin,.bw-route{animation:none}}
+@media (prefers-reduced-motion:reduce){.bw-in,.bw-pop,.bw-ribbon path{animation:none;opacity:1;transform:none;stroke-dashoffset:0;transition:none}}
+`;
+
+const LOAD_CSS = `
+.bw-skel{display:flex;flex-direction:column;gap:.8rem;min-height:23rem;padding:1.4rem;border-radius:1.8rem;background:#fff;border:1px solid rgba(20,23,58,.08)}
+.bw-skel .row{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.bw-skel.is-row{flex-direction:row;align-items:center;gap:1.4rem;min-height:0;padding:1.3rem 1.5rem}
+.bw-skel.is-row .mid{display:grid;gap:.6rem;flex:1;min-width:0}
+.bw-bone{display:block;flex:none;max-width:100%;background:linear-gradient(100deg,#ECE9DF 40%,#F8F6EE 50%,#ECE9DF 60%);background-size:250% 100%;animation:bw-wave 1.3s linear infinite}
+@keyframes bw-wave{from{background-position:100% 0}to{background-position:-150% 0}}
+html[data-theme="dark"] .bw-skel{background:#171B3C;border-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .bw-bone{background:linear-gradient(100deg,#252A52 40%,#333A6B 50%,#252A52 60%);background-size:250% 100%}
+html[data-theme="dark"] .bw-course .bw-liq{--edge:#FFC857!important;--text:#FFC857!important;--fill:#FFC857!important;--on:#14173A!important}
+@media(prefers-reduced-motion:reduce){.bw-bone,.bw-eart{animation:none}}
 `;

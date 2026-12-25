@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
 import StudyAssistant from '@/Components/StudyAssistant';
-import { Arrow, Backdrop, FONTS, Quote, Ring, Rv, SK_CSS, tint } from '@/Components/StudentKit';
+import { Arrow, Backdrop, FONTS, Rv, SK_CSS, tint } from '@/Components/StudentKit';
 import { cx } from '@/Components/UI';
 
 const L = 'ABCDEFGH';
@@ -78,13 +78,15 @@ function QuizResult({ quiz, attempt, onRetake }) {
     );
 }
 
-export default function Lesson({ course, lesson, prev, next, isDone, position, total, quiz, attempt }) {
+export default function Lesson({ course, lesson, prev, next, isDone, position, total, quiz, attempt, lessons = [] }) {
     const [open, setOpen] = useState(false);
     const [retake, setRetake] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [bg, fg, ac] = tint(course.category);
+    const [, , ac] = tint(course.category);
     const showForm = quiz && (!attempt || retake);
-    const pct = Math.round((position / total) * 100);
+    const [list, setList] = useState(false);
+    const done = lessons.filter((l) => l.done).length;
+    const pct = Math.round(((lessons.length ? done : position) / total) * 100);
     const toggle = () => router.post(route('student.lesson.complete', lesson.id), {}, { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) });
     const words = lesson.title.trim().split(' ');
     const last = words.pop();
@@ -96,14 +98,38 @@ export default function Lesson({ course, lesson, prev, next, isDone, position, t
 
             <header className="sl-head">
                 <Link href={route('student.course', course.id)} className="sc-back">← {course.title}</Link>
-                <p className="mc-eyebrow"><i />Lesson {position} of {total}{lesson.kind ? ` · ${lesson.kind}` : ''}</p>
-                <h1 className="mc-h1 sl-h1">{words.join(' ')} <em>{last}</em></h1>
-                <div className="sl-seg" role="img" aria-label={`Lesson ${position} of ${total}`}>
-                    {Array.from({ length: total }, (_, k) => <i key={k} className={cx(k + 1 < position && 'p', k + 1 === position && 'c')} style={{ '--a': ac }} />)}
+                <div className="sl-top">
+                    <div>
+                        <p className="mc-eyebrow"><i />Lesson {position} of {total}{lesson.kind ? ` · ${lesson.kind}` : ''}</p>
+                        <h1 className="mc-h1 sl-h1">{words.join(' ')} <em>{last}</em></h1>
+                    </div>
+                    {next && <Link href={route('student.lesson', [course.id, next.id])} className="sl-next">Next lesson <Arrow /></Link>}
+                </div>
+                <div className="sl-prog">
+                    <div className="sl-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Course progress"><i style={{ width: `${pct}%`, background: ac }} /></div>
+                    <b>{lessons.length ? `${done} of ${total} done` : `${position} of ${total}`} · {pct}%</b>
                 </div>
             </header>
 
-            <div className="sl-grid">
+            <div className={cx('sl-grid', !lessons.length && 'solo')}>
+                {lessons.length > 0 && (
+                <aside className="sl-rail">
+                        <nav className={cx('mc-panel sl-list', list && 'open')} aria-label="Lessons in this course">
+                            <button type="button" className="sl-toggle" aria-expanded={list} onClick={() => setList(!list)}>All lessons <span>{list ? '−' : '+'}</span></button>
+                            <h3>In this course</h3>
+                            <ol>
+                                {lessons.map((l, i) => (
+                                    <li key={l.id}>
+                                        <Link href={route('student.lesson', [course.id, l.id])} className={cx(l.id === lesson.id && 'cur', l.done && 'done')} aria-current={l.id === lesson.id ? 'page' : undefined}>
+                                            <i>{l.done ? '✓' : i + 1}</i><span>{l.title}</span>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ol>
+                        </nav>
+                </aside>
+                )}
+
                 <main className="sl-main">
                     <Rv>
                         <article className="mc-panel sl-card">
@@ -142,23 +168,6 @@ export default function Lesson({ course, lesson, prev, next, isDone, position, t
                         </div>
                     </Rv>
                 </main>
-
-                <aside className="sl-rail">
-                    <Rv>
-                        <div className="mc-panel sl-side">
-                            <Ring p={pct} size="5.5rem" color={ac} />
-                            <p><b>{position}/{total}</b> lessons in<br />{isDone ? 'This one is done' : 'This one is open'}</p>
-                        </div>
-                    </Rv>
-                    <Rv delay={80}>
-                        <div className="mc-panel dark sl-ai">
-                            <h3>Stuck on something?</h3>
-                            <p>Ask the study assistant about this lesson.</p>
-                            <button type="button" className="mc-btn is-amber" onClick={() => setOpen(true)}>Ask the assistant <Arrow /></button>
-                        </div>
-                    </Rv>
-                    <Rv delay={140}><div className="mc-panel sl-quote"><Quote /></div></Rv>
-                </aside>
             </div>
 
             <StudyAssistant lessonId={lesson.id} lessonTitle={lesson.title} open={open} onOpenChange={setOpen} />
@@ -175,19 +184,31 @@ const CSS = `
 .mc-gridhead h2{margin:0;font:400 clamp(1.8rem,3vw,2.4rem)/1 'Instrument Serif',Georgia,serif}
 .mc-gridhead span{font:600 .68rem 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
 .sl-head{padding:.4rem 0 1.4rem}.sl-h1{font-size:clamp(2.4rem,4.6vw,4rem)}
-.sl-seg{display:flex;gap:.3rem;max-width:34rem;margin-top:1.2rem}
-.sl-seg i{flex:1;height:.45rem;border-radius:9px;background:rgba(20,23,58,.12)}.sl-seg i.p{background:#2EC4B6}.sl-seg i.c{background:var(--a,#6A63F5);animation:sl-b 1.6s ease-in-out infinite}
-@keyframes sl-b{50%{opacity:.45}}
-.sl-grid{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.4rem;align-items:start}
-.sl-main{display:grid;gap:1.4rem;min-width:0}
-.sl-rail{position:sticky;top:1rem;display:grid;gap:1rem}
+.sl-top{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.sl-next{display:inline-flex;align-items:center;gap:.6rem;padding:.9rem 1.5rem;border-radius:999px;background:#14173A;color:#fff;font-weight:700;font-size:.9rem;text-decoration:none;transition:.3s}.sl-next:hover{background:#4B45E8;transform:translateY(-2px)}
+.sl-next svg{transition:transform .3s}.sl-next:hover svg{transform:translateX(4px)}
+.sl-prog{display:flex;align-items:center;gap:1rem;margin-top:1.3rem}
+.sl-prog b{flex:none;font:600 .72rem 'JetBrains Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#5A5E80}
+.sl-track{flex:1;height:.6rem;border-radius:99px;background:rgba(20,23,58,.1);overflow:hidden}
+.sl-track i{display:block;height:100%;border-radius:99px;animation:sl-fill 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sl-fill{from{width:0}}
+.sl-grid{display:grid;grid-template-columns:18rem minmax(0,1fr);gap:1.4rem;align-items:start}
+.sl-main{display:grid;gap:1.4rem;min-width:0;width:100%;max-width:52rem}
+.sl-grid.solo{grid-template-columns:minmax(0,1fr)}
+.sl-rail{position:sticky;top:1rem;display:grid;gap:1rem;min-width:0}
+.sl-list{padding:1rem}.sl-list h3{margin:.2rem .5rem .8rem;font-size:1.4rem}
+.sl-list ol{list-style:none;margin:0;padding:0;display:grid;gap:.2rem;max-height:min(58vh,30rem);overflow:auto}
+.sl-list a{display:flex;align-items:center;gap:.7rem;padding:.55rem .6rem;border-radius:1rem;color:#3C4068;font-size:.85rem;font-weight:600;line-height:1.3;text-decoration:none;transition:background .2s}
+.sl-list a:hover{background:rgba(20,23,58,.06)}
+.sl-list a i{display:grid;place-items:center;flex:none;width:1.8rem;height:1.8rem;border-radius:50%;background:rgba(20,23,58,.08);font:700 .72rem 'JetBrains Mono',monospace;font-style:normal}
+.sl-list a.done i{background:#2EC4B6;color:#0B2F2B}
+.sl-list a.cur{background:#14173A;color:#fff}.sl-list a.cur i{background:#FFB938;color:#14173A}
+.sl-list span{min-width:0;overflow-wrap:anywhere}
+.sl-toggle{display:none}
 .sl-card{display:grid;gap:1.1rem;padding:1.6rem}
 .sl-video{aspect-ratio:16/9;border-radius:1.3rem;overflow:hidden;background:#0E1230}.sl-video iframe{width:100%;height:100%;border:0}
 .sl-text{white-space:pre-line;line-height:1.75;font-size:1.02rem;color:#262A52;overflow-wrap:anywhere}
 .sl-pdf,.sl-card .mc-btn{justify-self:start}
-.sl-side{display:flex;align-items:center;gap:1rem}.sl-side p{margin:0;font-size:.88rem;color:#5A5E80}.sl-side b{font:400 1.8rem 'Instrument Serif',serif;color:#14173A}
-.sl-ai p{margin:.5rem 0 1rem;font-size:.9rem;opacity:.8}
-.sl-quote{background:#FFF1D0;border-color:rgba(255,184,56,.5)}
 .sl-quizwrap{padding:1.6rem;border-radius:2rem;background:#0E1230;color:#FBF6EA}
 .mc-btn.is-ghost-d{background:transparent;color:#FBF6EA;box-shadow:inset 0 0 0 1.5px rgba(251,246,234,.4)}.mc-btn.is-ghost-d:hover{background:rgba(251,246,234,.12)}
 .sl-quizwrap .mc-btn:not(.is-amber):not(.is-ghost-d){background:#6A63F5}
@@ -222,7 +243,12 @@ const CSS = `
 .sl-done.btn i{display:grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;border:2px solid currentColor;font-style:normal;font-size:.8rem}
 .sl-done.on{background:#2EC4B6;color:#0B2F2B}.sl-done.btn.on i{background:#0B2F2B;color:#2EC4B6;border-color:#0B2F2B;animation:sl-pop .5s}
 @keyframes sl-pop{40%{transform:scale(1.4)}}
-@media(max-width:1000px){.sl-grid{grid-template-columns:1fr}.sl-rail{position:static;grid-template-columns:1fr 1fr}.sl-quote{grid-column:1/-1}}
-@media(max-width:640px){.sl-rail{grid-template-columns:1fr}.sl-foot{grid-template-columns:1fr}.sl-pn.r{text-align:left}.sl-card,.sl-quizwrap{padding:1.1rem}}
-@media(prefers-reduced-motion:reduce){.sl-seg i.c,.sl-qtext,.sl-done.btn.on i{animation:none}}
+@media(max-width:1000px){.sl-grid{grid-template-columns:minmax(0,1fr)}.sl-rail{position:static}.sl-list{padding:.5rem}
+.sl-toggle{display:flex;justify-content:space-between;width:100%;padding:.6rem .8rem;border:0;background:none;font:700 .9rem Inter,sans-serif;color:#14173A;cursor:pointer}
+.sl-list h3{display:none}.sl-list ol{display:none}.sl-list.open ol{display:grid}}
+@media(max-width:640px){.sl-foot{grid-template-columns:1fr}.sl-pn.r{text-align:left}.sl-card,.sl-quizwrap{padding:1.1rem}.sl-next{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.sl-track i,.sl-qtext,.sl-done.btn.on i{animation:none}}
+html[data-theme="dark"] .sl-list a.cur{background:#FFB938;color:#14173A}
+html[data-theme="dark"] .sl-list a.cur i{background:#14173A;color:#FFB938}
+html[data-theme="dark"] .sl-next{background:#FFB938;color:#14173A}
 `;

@@ -1,3 +1,4 @@
+import { A3_CSS, Magnifier } from '@/Components/Art3D';
 import { useMemo, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
@@ -8,9 +9,8 @@ const TONE = { course: '#C9F0EA', offer: '#FFC857' };
 function Slab() {
     return (
         <div className="mo-3d" aria-hidden="true">
-            <div className="spin">
-                {[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ '--i': i }} />)}
-            </div>
+            <style>{A3_CSS}</style>
+            <Magnifier />
         </div>
     );
 }
@@ -147,11 +147,7 @@ const CSS = `
 .mo-hero .fl-wrap{position:relative;z-index:2}.mo-hero .fl-wrap small{display:block;margin-bottom:.4rem;font:500 .7rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#C4C9E6}.mo-hero.ok small{color:#0B524C}
 .mo-hero .board{font-size:5rem}.mo-hero.ok .board{font-size:3rem}
 
-.mo-3d{width:11rem;height:9rem;perspective:700px;flex:none}
-.mo-3d .spin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(62deg) rotateZ(-30deg);animation:mo-spin 14s linear infinite}
-.mo-3d i{position:absolute;left:50%;top:50%;width:6.4rem;height:8rem;margin:-4rem 0 0 -3.2rem;border-radius:.7rem;border:2px solid ${INK};transform:translateZ(calc(var(--i) * 22px - 44px));animation:mo-bob 3.2s ease-in-out calc(var(--i) * -.4s) infinite}
-.mo-3d i:nth-child(3n+1){background:#4B45E8}.mo-3d i:nth-child(3n+2){background:#FFC857}.mo-3d i:nth-child(3n){background:#C9F0EA}
-.mo-hero.ok .mo-3d i{border-color:${INK}}
+.mo-3d{width:12rem;flex:none}
 @keyframes mo-spin{to{transform:rotateX(62deg) rotateZ(330deg)}}
 @keyframes mo-bob{50%{translate:0 0 16px}}
 
@@ -191,5 +187,5 @@ const CSS = `
 
 @media(max-width:900px){.mo-spread{grid-template-columns:1fr}}
 @media(max-width:700px){.mo-3d{display:none}.dk-card .act .ok{margin-left:0}.ax-eye .hint{display:none}}
-@media(prefers-reduced-motion:reduce){.mo-3d .spin,.mo-3d i,.mo-done .coin>div{animation:none}.cell,.cell.out{animation:none;transition:opacity .2s}.cell.out.approve,.cell.out.reject{transform:none}}
+@media(prefers-reduced-motion:reduce){.mo-done .coin>div{animation:none}.cell,.cell.out{animation:none;transition:opacity .2s}.cell.out.approve,.cell.out.reject{transform:none}}
 `;

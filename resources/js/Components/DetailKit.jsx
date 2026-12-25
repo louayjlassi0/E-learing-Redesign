@@ -1,3 +1,4 @@
+import { A3_CSS, BookStack, Briefcase, Diploma, Magnifier, PaperPlane } from '@/Components/Art3D';
 import { useEffect, useRef, useState } from 'react';
 import { frameThrottle } from '@/Components/perf';
 
@@ -68,69 +69,15 @@ export const IC = {
 export const kindIcon = (k = '') => (/video/i.test(k) ? IC.video : /pdf/i.test(k) ? IC.pdf : /quiz/i.test(k) ? IC.quiz : IC.reading);
 
 
-const S = { stroke: '#14173A', strokeWidth: 5, strokeLinecap: 'round', strokeLinejoin: 'round' };
-
-/** Flat illustration for the 3D cover card, picked by the course category. */
+/** 3D artwork for the cover card on the course page. */
 export function CourseArt({ category }) {
-    if (category === 'Data') {
-        return (
-            <svg viewBox="0 0 200 200" className="dt-art" aria-hidden="true">
-                <rect x="22" y="30" width="156" height="140" rx="16" fill="#fff" {...S} />
-                {[[48, 70, '#FF8FA3'], [82, 50, '#FFC857'], [116, 88, '#6A63F5'], [150, 36, '#14958A']].map(([x, h, c], i) => (
-                    <rect key={x} className="bar" style={{ '--d': `${i * 0.12}s` }} x={x - 11} y={150 - h} width="22" height={h} rx="5" fill={c} {...S} />
-                ))}
-                <path className="trace" d="M36 120 L70 96 L104 112 L160 58" fill="none" stroke="#14173A" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 9" />
-                <circle cx="160" cy="58" r="8" fill="#FFC857" {...S} />
-            </svg>
-        );
-    }
-    if (category === 'Design') {
-        return (
-            <svg viewBox="0 0 200 200" className="dt-art" aria-hidden="true">
-                <circle cx="82" cy="104" r="62" fill="#fff" {...S} />
-                <circle cx="58" cy="86" r="11" fill="#FF8FA3" {...S} /><circle cx="88" cy="64" r="11" fill="#FFC857" {...S} />
-                <circle cx="118" cy="86" r="11" fill="#2EC4B6" {...S} /><circle cx="64" cy="124" r="11" fill="#6A63F5" {...S} />
-                <circle cx="104" cy="128" r="9" fill="#FBF6EA" {...S} />
-                <g className="pen"><path d="M126 150 L170 38 L188 46 L146 158 Z" fill="#FFC857" {...S} /><path d="M126 150 L146 158 L120 178 Z" fill="#FBF6EA" {...S} /><path d="M170 38 L178 18 L196 28 L188 46 Z" fill="#FF8FA3" {...S} /></g>
-            </svg>
-        );
-    }
-    if (category === 'Business') {
-        return (
-            <svg viewBox="0 0 200 200" className="dt-art" aria-hidden="true">
-                <rect x="22" y="40" width="156" height="124" rx="16" fill="#fff" {...S} />
-                <path className="trace" d="M40 140 L78 104 L108 122 L158 66" fill="none" stroke="#14173A" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="300" />
-                <path d="M138 62 L160 64 L158 86" fill="none" {...S} />
-                <ellipse cx="52" cy="62" rx="20" ry="8" fill="#FFC857" {...S} /><path d="M32 62 v10 c0 5 9 8 20 8 s20-3 20-8 v-10" fill="#FFC857" {...S} />
-                <circle className="pulse" cx="158" cy="66" r="7" fill="#FF8FA3" {...S} />
-            </svg>
-        );
-    }
-    return (
-        <svg viewBox="0 0 200 200" className="dt-art" aria-hidden="true">
-            <rect x="18" y="32" width="164" height="136" rx="16" fill="#fff" {...S} />
-            <path d="M18 62 H182" {...S} />
-            <circle cx="38" cy="47" r="5" fill="#FF8FA3" /><circle cx="56" cy="47" r="5" fill="#FFC857" /><circle cx="74" cy="47" r="5" fill="#2EC4B6" />
-            <path className="code" d="M70 98 L48 118 L70 138" fill="none" stroke="#4B45E8" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-            <path className="code" d="M130 98 L152 118 L130 138" fill="none" stroke="#4B45E8" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M112 90 L88 146" fill="none" stroke="#14173A" strokeWidth="7" strokeLinecap="round" />
-            <rect className="caret" x="100" y="150" width="30" height="7" rx="3" fill="#FFC857" {...S} strokeWidth="3" />
-        </svg>
-    );
+    const Pic = { Data: Magnifier, Design: PaperPlane, Business: Diploma }[category] || BookStack;
+    return <div className="dt-art"><style>{A3_CSS}</style><Pic /></div>;
 }
 
-/** Briefcase illustration for internship offers. */
+/** 3D briefcase for internship offers. */
 export function OfferArt() {
-    return (
-        <svg viewBox="0 0 200 200" className="dt-art" aria-hidden="true">
-            <path d="M74 66 V50 a10 10 0 0 1 10-10 h32 a10 10 0 0 1 10 10 V66" fill="none" {...S} />
-            <rect x="22" y="64" width="156" height="104" rx="16" fill="#6A63F5" {...S} />
-            <path d="M22 108 H178" {...S} />
-            <rect x="86" y="98" width="28" height="22" rx="6" fill="#FFC857" {...S} />
-            <g className="badge"><circle cx="160" cy="62" r="26" fill="#2EC4B6" {...S} /><path d="M148 62 l9 9 l17 -19" fill="none" stroke="#14173A" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" /></g>
-            <path className="spark" d="M34 36 v16 M26 44 h16" stroke="#FFC857" strokeWidth="5" strokeLinecap="round" /><path className="spark s2" d="M56 22 v10 M51 27 h10" stroke="#FF8FA3" strokeWidth="4" strokeLinecap="round" />
-        </svg>
-    );
+    return <div className="dt-art"><style>{A3_CSS}</style><Briefcase /></div>;
 }
 
 export const DT_CSS = `
@@ -160,15 +107,7 @@ export const DT_CSS = `
 .dt-3d .face{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border-radius:1.4rem;background:var(--c);border:3px solid #FBF6EA;box-shadow:12px 14px 0 rgba(75,69,232,.9);transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .2s ease-out;animation:dt-float 6s ease-in-out infinite}
 .dt-3d .face img{width:100%;height:100%;object-fit:cover}
 .dt-3d .face .dt-art{width:82%;height:auto;overflow:visible}
-.dt-art .bar{transform-box:fill-box;transform-origin:50% 100%;animation:dt-grow 3.6s var(--d) ease-in-out infinite}
 @keyframes dt-grow{0%,100%{transform:scaleY(.55)}40%,70%{transform:scaleY(1)}}
-.dt-art .trace{animation:dt-dash 3.6s linear infinite}@keyframes dt-dash{to{stroke-dashoffset:-60}}
-.dt-art .pen{transform-box:fill-box;transform-origin:50% 100%;animation:dt-write 3s ease-in-out infinite}@keyframes dt-write{50%{transform:rotate(-8deg) translateY(-4px)}}
-.dt-art .code{animation:dt-code 2.6s ease-in-out infinite}.dt-art .code:last-of-type{animation-delay:.3s}@keyframes dt-code{50%{transform:translateX(-5px)}}
-.dt-art .caret{animation:dt-blink 1.1s steps(2) infinite}@keyframes dt-blink{50%{opacity:0}}
-.dt-art .pulse{transform-box:fill-box;transform-origin:center;animation:dt-pulse 1.6s ease-in-out infinite}@keyframes dt-pulse{50%{transform:scale(1.5)}}
-.dt-art .badge{transform-box:fill-box;transform-origin:center;animation:dt-badge 3.4s cubic-bezier(.2,1.4,.4,1) infinite}@keyframes dt-badge{0%,60%,100%{transform:scale(1) rotate(0)}70%{transform:scale(1.2) rotate(-10deg)}}
-.dt-art .spark{transform-box:fill-box;transform-origin:center;animation:dt-spark 2.2s ease-in-out infinite}.dt-art .spark.s2{animation-delay:.8s}@keyframes dt-spark{50%{transform:scale(.4) rotate(45deg);opacity:.4}}
 .dt-3d .face::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.45) 50%,transparent 60%);transform:translateX(-120%);animation:dt-shine 5s 1s ease-in-out infinite}
 @keyframes dt-float{50%{translate:0 -10px}}
 @keyframes dt-shine{40%,100%{transform:translateX(120%)}}
@@ -200,7 +139,7 @@ export const DT_CSS = `
 .dt-chip{display:inline-flex;align-items:center;padding:.4rem .85rem;border-radius:999px;border:2px solid var(--ink);background:#fff;font:600 .82rem Inter,sans-serif;transition:transform .2s,background .2s}.dt-chip:hover{transform:translateY(-3px) rotate(-2deg);background:var(--amber)}
 .dt-empty{padding:1.8rem;border-radius:1.2rem;border:2px dashed rgba(20,23,58,.3);background:rgba(255,255,255,.6)}.dt-empty b{display:block;font:400 1.6rem 'Instrument Serif',serif}.dt-empty p{margin:.2rem 0 0;color:#5A5E80}
 @media(max-width:960px){.dt-hero .dt-wrap{grid-template-columns:1fr}.dt-3d{display:none}.dt-body .dt-wrap,.dt-body .dt-wrap.wide{grid-template-columns:1fr}.dt-side{position:static}.dt-hero{padding:7rem 0 5rem}}
-@media(prefers-reduced-motion:reduce){.dt-art *{animation:none!important}.dt-hero .orb,.dt-3d .face,.dt-3d .face::after{animation:none}.dt-card,.dt-3d .face{transition:none}}
+@media(prefers-reduced-motion:reduce){.dt-hero .orb,.dt-3d .face,.dt-3d .face::after{animation:none}.dt-card,.dt-3d .face{transition:none}}
 `;
 
 export const Wave = () => (

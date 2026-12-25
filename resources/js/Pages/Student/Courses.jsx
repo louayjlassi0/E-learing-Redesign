@@ -1,3 +1,5 @@
+import { A3_CSS, BookStack } from '@/Components/Art3D';
+import BookCover, { BOOK_CSS } from '@/Components/BookCover';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
@@ -72,7 +74,7 @@ function Ring({ p, size = '3.6rem', color = '#4B45E8', light }) {
 function Backdrop() {
     return (
         <div className="mc-bg" aria-hidden="true">
-            <style>{CSS}</style>
+            <style>{CSS}{BOOK_CSS}</style>
             <span className="mc-blob b1" /><span className="mc-blob b2" /><span className="mc-blob b3" />
             <span className="mc-grid" />
             <span className="mc-shape ring" style={{ '--x': '95%', '--y': '5%', '--s': '54px', '--t': '11s' }} />
@@ -94,32 +96,10 @@ function Slab({ i, top, side, dark }) {
 
 /** Four layers that turn and breathe apart, tilting a little toward the cursor. */
 function Stack3D() {
-    const ref = useRef(null);
-    useEffect(() => {
-        const el = ref.current;
-        if (!el || !fine() || reduced()) return undefined;
-        let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
-        const loop = () => {
-            x += (tx - x) * 0.07; y += (ty - y) * 0.07;
-            el.style.setProperty('--px', x.toFixed(3)); el.style.setProperty('--py', y.toFixed(3));
-            raf = (Math.abs(tx - x) + Math.abs(ty - y) > 0.002) ? requestAnimationFrame(loop) : 0;
-        };
-        const move = (e) => {
-            tx = (e.clientX / window.innerWidth - 0.5) * 2; ty = (e.clientY / window.innerHeight - 0.5) * 2;
-            if (!raf) raf = requestAnimationFrame(loop);
-        };
-        window.addEventListener('pointermove', move, { passive: true });
-        return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', move); };
-    }, []);
     return (
-        <div ref={ref} className="mc-scene" aria-hidden="true">
-            <div className="mc-tilt"><div className="mc-float"><div className="mc-stack">
-                <Slab i={0} top="#6A63F5" side="#4B45E8" dark="#3B35C4" />
-                <Slab i={1} top="#2EC4B6" side="#1FA396" dark="#12857A" />
-                <Slab i={2} top="#FFC857" side="#F2AE2E" dark="#D9930F" />
-                <Slab i={3} top="#FF8FA3" side="#E9647F" dark="#C23F5B" />
-            </div></div></div>
-            <span className="mc-shadow" />
+        <div className="mc-scene" aria-hidden="true">
+            <style>{A3_CSS}</style>
+            <div className="mc-art"><BookStack /></div>
         </div>
     );
 }
@@ -174,8 +154,7 @@ function CourseCard({ c, delay, list }) {
                 <i className="glow" />
                 <div className="cover">
                     <span className="cat"><i />{c.category}</span>
-                    <b>{String(c.lessons).padStart(2, '0')}</b>
-                    <span className="les">lessons</span>
+                    <div className="book"><BookCover category={c.category} lessons={c.lessons} /></div>
                     <span className={cx('st', c.progress >= 100 && 'ok')}>{status(c.progress)}</span>
                 </div>
                 <div className="body">
@@ -492,6 +471,7 @@ const CSS = `
 
 /* 3D layers */
 .mc-scene{position:relative;height:17rem;perspective:1100px;display:grid;place-items:center;margin-top:2.6rem}
+.mc-scene .mc-art{width:100%;max-width:17rem}
 .mc-tilt{transform-style:preserve-3d;transform:rotateX(calc(var(--py,0) * -7deg)) rotateY(calc(var(--px,0) * 9deg))}
 .mc-float{transform-style:preserve-3d;animation:mc-hover 6s ease-in-out infinite}
 @keyframes mc-hover{0%,100%{transform:translateY(-6px)}50%{transform:translateY(12px)}}
@@ -538,14 +518,12 @@ const CSS = `
 .mc-card:hover{box-shadow:0 28px 40px -28px var(--ac)}
 .mc-card .glow{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(220px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.55),transparent 70%)}
 .mc-card:hover .glow{opacity:1}
-.mc-card .cover{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:9rem;padding:1rem 1.2rem;background:var(--bg)}
+.mc-card .cover{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:12rem;padding:1rem 1.2rem;background:var(--bg)}
 .mc-card .cat{position:absolute;left:1.2rem;top:1rem;display:flex;align-items:center;gap:.45rem;font:700 .64rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--fg)}
 .mc-card .cat i{width:.5rem;height:.5rem;border-radius:50%;background:var(--ac)}
 .mc-card .st{position:absolute;right:1rem;top:.9rem;padding:.22rem .65rem;border-radius:999px;background:rgba(20,23,58,.1);font-size:.68rem;font-weight:700;color:#14173A}
 .mc-card .st.ok{background:#14173A;color:#fff}
-.mc-card .cover b{font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:5.2rem;line-height:.8;color:transparent;-webkit-text-stroke:1.5px var(--fg);transition:color .5s}
-.mc-card:hover .cover b{color:var(--ac);-webkit-text-stroke-color:var(--ac)}
-.mc-card .les{position:absolute;right:1.2rem;bottom:1rem;font:700 .62rem 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--fg)}
+.mc-card .cover .book{display:flex;justify-content:center;height:9.5rem;margin-top:2rem}
 .mc-card .body{display:flex;flex-direction:column;flex:1;padding:1.1rem 1.2rem 1.2rem}
 .mc-card h3{margin:0;font-family:'Instrument Serif',Georgia,serif;font-weight:400;font-size:1.65rem;line-height:1.05;color:#14173A}
 .mc-card .by{margin:.35rem 0 0;font-size:.8rem;color:#5A5E80}
@@ -558,7 +536,7 @@ const CSS = `
 /* list view */
 .mc-card.is-list{flex-direction:row;align-items:stretch}
 .mc-card.is-list .cover{flex:none;width:11rem;min-height:0}
-.mc-card.is-list .cover b{font-size:4rem}
+.mc-card.is-list .cover .book{height:8rem;margin-top:1.8rem}
 .mc-card.is-list .meta{margin:.6rem 0}
 .mc-card.is-list .bar{margin-top:.2rem}
 .mc-card.is-list .acts{margin-top:.8rem}

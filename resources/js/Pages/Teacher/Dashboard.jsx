@@ -350,20 +350,6 @@ export default function Dashboard({ stats, pending, courses = [], weekly = [], q
                 </div>
             </div>
 
-            {/* 5. Shortcuts as a slim row */}
-            <div className="tdv-sc">
-                {SHORTCUTS.map((sc, i) => (
-                    <Rv key={sc.to} delay={i * 60}>
-                        <Link href={route(sc.to)} className={cx('tdv-sc-i', `tone-${sc.tone}`)}>
-                            <kbd className="td-key">{sc.key}</kbd>
-                            <span className="tdv-ic"><Icon d={ICONS[sc.icon]} className="h-5 w-5" /></span>
-                            <span><b>{sc.label}</b><small>{sc.hint}</small></span>
-                            <Icon d={ICONS.arrow} className="h-4 w-4" />
-                        </Link>
-                    </Rv>
-                ))}
-            </div>
-
             <Rv>
                 <section className="td-end">
                     <div>

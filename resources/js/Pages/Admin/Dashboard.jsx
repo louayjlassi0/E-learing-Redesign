@@ -25,19 +25,6 @@ const PATHS = {
 const Ico = ({ k }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[k]} /></svg>;
 const KIND_ICON = { user: 'user', course: 'book', offer: 'brief', application: 'file' };
 
-function Tile({ href, icon, title, note, badge, hot, tone }) {
-    const tilt = useTilt(9);
-    return (
-        <Link href={href} {...tilt} className={`bn-act${hot ? ' hot' : ''}`} style={{ '--tone': tone }}>
-            <span className="glow" aria-hidden="true" />
-            <span className="ic"><Ico k={icon} /></span>
-            <span className="tx"><b>{title}</b><small>{note}</small></span>
-            {badge > 0 && <em className="bdg">{badge}</em>}
-            <i className="go" aria-hidden="true">→</i>
-        </Link>
-    );
-}
-
 function Kpi({ icon, label, value, note, fill, tone, grown }) {
     const tilt = useTilt(6);
     return (
@@ -175,13 +162,6 @@ export default function Dashboard({ stats, perCourse, queue = [], activity = [],
                             </div>
                         </section>
                     </Fade>
-
-                    <div className="bn-acts c12">
-                        <Fade delay={90}><Tile href={route('admin.moderation')} icon="review" title="Review queue" note={urgent ? `${stats.waiting} waiting` : 'Nothing waiting'} badge={stats.waiting} hot={urgent} tone="#FFC857" /></Fade>
-                        <Fade delay={130}><Tile href={route('admin.users')} icon="users" title="Users" note={`${stats.users} accounts`} tone="#C9F0EA" /></Fade>
-                        <Fade delay={170}><Tile href={route('catalog.courses')} icon="book" title="Courses" note={`${stats.courses} live`} tone="#E0E3FF" /></Fade>
-                        <Fade delay={210}><Tile href={route('catalog.internships')} icon="brief" title="Internships" note="Browse offers" tone="#FFD3DC" /></Fade>
-                    </div>
                 </div>
 
                 {/* Row 2: numbers */}
@@ -241,12 +221,12 @@ export default function Dashboard({ stats, perCourse, queue = [], activity = [],
                     </Fade>
                 </div>
 
-                {/* Row 4: growth and people */}
-                <div className="bn-grid">
-                    {signups.length > 0 && <Fade delay={60} className="c7">
-                        <section className="bn-card">
-                            <header className="hd"><h2>{signups.length ? 'New users per week' : 'Everything connected'}</h2><p>{signups.length ? `${signups.reduce((a, s) => a + s.count, 0)} in ${signups.length} weeks` : 'live numbers'}</p></header>
-                            {signups.length ? (
+                {/* Row 4: growth */}
+                {signups.length > 0 && (
+                    <div className="bn-grid">
+                        <Fade delay={60} className="c12">
+                            <section className="bn-card">
+                                <header className="hd"><h2>New users per week</h2><p>{signups.reduce((a, s) => a + s.count, 0)} in {signups.length} weeks</p></header>
                                 <div className="bn-chart" role="img" aria-label="New users per week">
                                     {signups.map((s, i) => (
                                         <div key={s.label} className="col" title={`${s.label}: ${s.count}`}>
@@ -256,33 +236,10 @@ export default function Dashboard({ stats, perCourse, queue = [], activity = [],
                                         </div>
                                     ))}
                                 </div>
-                            ) : null}
-                        </section>
-                    </Fade>}
-
-                    <Fade delay={110} className={signups.length ? 'c5' : 'c12'}>
-                        <section className="bn-card">
-                            <header className="hd"><h2>{roles ? 'Who is here' : 'Shortcuts'}</h2><p>{roles ? `${rTotal} accounts` : 'keyboard'}</p></header>
-                            {roles ? (
-                                <>
-                                    <div className="bn-roles" role="img" aria-label="Accounts by role">
-                                        {[['Students', roles.student, '#2EC4B6'], ['Teachers', roles.teacher, '#FFC857'], ['Admins', roles.admin, '#FF8FA3']].map(([l, v, c]) => (
-                                            <i key={l} style={{ flexGrow: Math.max(v, 0.2), background: c, width: grown ? undefined : 0 }} title={`${l}: ${v}`} />
-                                        ))}
-                                    </div>
-                                    <dl className="bn-legend">
-                                        {[['Students', roles.student, '#2EC4B6'], ['Teachers', roles.teacher, '#FFC857'], ['Admins', roles.admin, '#FF8FA3']].map(([l, v, c]) => (
-                                            <div key={l}><dt><i style={{ background: c }} />{l}</dt><dd>{v}</dd></div>
-                                        ))}
-                                    </dl>
-                                </>
-                            ) : null}
-                            <ul className="bn-keys">
-                                {[['Ctrl K', 'Jump anywhere'], ['/', 'Open the palette'], ['1', 'Review queue'], ['2', 'Users']].map(([k, d]) => <li key={k}><kbd>{k}</kbd><span>{d}</span></li>)}
-                            </ul>
-                        </section>
-                    </Fade>
-                </div>
+                            </section>
+                        </Fade>
+                    </div>
+                )}
 
             </div>
             <Palette open={palOpen} onClose={() => setPalOpen(false)} items={cmds} />

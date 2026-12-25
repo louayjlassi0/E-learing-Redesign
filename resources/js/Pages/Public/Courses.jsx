@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { useLiveSearch } from '@/Components/Catalog';
-import { BrowseHero, BrowsePage, Chip, CourseTile, CtaBand, Empty, FilterBar, ResultsLine, SearchField } from '@/Components/Browse';
+import { BrowseHero, BrowsePage, CourseSkeletons, useLoading, Chip, CourseTile, CtaBand, Empty, FilterBar, ResultsLine, SearchField } from '@/Components/Browse';
 
 const CATEGORIES = [
     ['All', null],
@@ -20,13 +20,15 @@ export default function Courses({ courses, filters, counts, meta }) {
     const latest = useRef(filters);
     latest.current = filters;
 
+    const [loading, visit] = useLoading();
+
     const go = (extra = {}) => {
         const f = latest.current;
         const params = { q, category: f.category, sort: f.sort, ...extra };
         if (!params.q) delete params.q;
         if (params.category === 'All') delete params.category;
         if (params.sort === 'popular') delete params.sort;
-        router.get(route('catalog.courses'), params, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(route('catalog.courses'), params, { preserveState: true, preserveScroll: true, replace: true, ...visit });
     };
 
     // Search while typing
@@ -37,7 +39,7 @@ export default function Courses({ courses, filters, counts, meta }) {
     const hasFilters = Boolean(filters.q) || filters.category !== 'All' || filters.sort !== 'popular';
     const clear = () => {
         setQ('');
-        router.get(route('catalog.courses'), {}, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(route('catalog.courses'), {}, { preserveState: true, preserveScroll: true, replace: true, ...visit });
     };
 
     // The most popular course gets a wide featured card when nothing is filtered
@@ -81,14 +83,18 @@ export default function Courses({ courses, filters, counts, meta }) {
 
                     <ResultsLine count={courses.length} noun="course" onClear={hasFilters ? clear : null} />
 
-                    {courses.length ? (
+                    {loading ? <CourseSkeletons /> : courses.length ? (
                         <div key={`${filters.q}|${filters.category}|${filters.sort}`} className="bw-grid">
                             {courses.map((c, i) => (
                                 <CourseTile key={c.id} course={c} delay={(i % 3) * 90} featured={showFeatured && i === 0} />
                             ))}
                         </div>
                     ) : (
-                        <Empty title="No course matches" text="Try another word, or pick a different category." onClear={hasFilters ? clear : null} />
+                        <Empty
+                            title={hasFilters ? 'No course matches' : 'No courses yet'}
+                            text={hasFilters ? 'Try another word, or pick a different category.' : 'New courses will show up here as soon as they are published.'}
+                            onClear={hasFilters ? clear : null}
+                        />
                     )}
 
                     {!auth.user && (

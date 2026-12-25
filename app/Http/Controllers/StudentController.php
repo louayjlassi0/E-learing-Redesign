@@ -33,7 +33,8 @@ class StudentController extends Controller
             ->latest()->take(3)->get();
 
         return Inertia::render('Student/Dashboard', [
-            ...StudentDashboardData::extras($user),
+            // Extra dashboard data, used only if app/Support/StudentDashboardData.php is in the project
+            ...(class_exists(StudentDashboardData::class) ? StudentDashboardData::extras($user) : []),
             'stats' => [
                 'courses' => $enrolled->count(),
                 'progress' => $enrolled->count() ? (int) round($enrolled->avg('pivot.progress')) : 0,
@@ -138,6 +139,9 @@ class StudentController extends Controller
         $prev = $index > 0 ? $lessons[$index - 1] : null;
         $next = $lessons[$index + 1] ?? null;
 
+        // For the side list: which lessons of this course the student has finished
+        $done = $user->completedLessons()->where('lessons.course_id', $course->id)->pluck('lessons.id')->flip();
+
         // Quiz (correct answers are only sent after the student has passed)
         $quiz = $lesson->quiz()->with(['questions' => fn ($q) => $q->orderBy('position')])->first();
         $hasQuiz = $quiz && $quiz->questions->isNotEmpty();
@@ -171,8 +175,13 @@ class StudentController extends Controller
                 'embed' => $lesson->embedUrl(),
                 'pdf' => $lesson->pdf_path ? route('lessons.pdf', $lesson) : null,
             ],
-            'prev' => $prev ? ['id' => $prev->id] : null,
-            'next' => $next ? ['id' => $next->id] : null,
+            'lessons' => $lessons->map(fn ($l) => [
+                'id' => $l->id,
+                'title' => $l->title,
+                'done' => $done->has($l->id),
+            ])->values(),
+            'prev' => $prev ? ['id' => $prev->id, 'title' => $prev->title] : null,
+            'next' => $next ? ['id' => $next->id, 'title' => $next->title] : null,
             'isDone' => $user->completedLessons()->where('lessons.id', $lesson->id)->exists(),
             'position' => $index + 1,
             'total' => $lessons->count(),

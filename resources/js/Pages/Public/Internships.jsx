@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { useLiveSearch } from '@/Components/Catalog';
-import { BrowseHero, BrowsePage, Chip, CtaBand, Empty, FilterBar, OfferRow, ResultsLine, SearchField } from '@/Components/Browse';
+import { BrowseHero, BrowsePage, OfferSkeletons, useLoading, Chip, CtaBand, Empty, FilterBar, OfferRow, ResultsLine, SearchField } from '@/Components/Browse';
 
 const MODES = [
     ['All', null],
@@ -18,12 +18,14 @@ export default function Internships({ offers, filters, counts, meta }) {
     const latest = useRef(filters);
     latest.current = filters;
 
+    const [loading, visit] = useLoading();
+
     const go = (extra = {}) => {
         const f = latest.current;
         const params = { q, mode: f.mode, ...extra };
         if (!params.q) delete params.q;
         if (params.mode === 'All') delete params.mode;
-        router.get(route('catalog.internships'), params, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(route('catalog.internships'), params, { preserveState: true, preserveScroll: true, replace: true, ...visit });
     };
 
     useLiveSearch(q, 300, () => {
@@ -33,7 +35,7 @@ export default function Internships({ offers, filters, counts, meta }) {
     const hasFilters = Boolean(filters.q) || filters.mode !== 'All';
     const clear = () => {
         setQ('');
-        router.get(route('catalog.internships'), {}, { preserveState: true, preserveScroll: true, replace: true });
+        router.get(route('catalog.internships'), {}, { preserveState: true, preserveScroll: true, replace: true, ...visit });
     };
 
     return (
@@ -63,12 +65,17 @@ export default function Internships({ offers, filters, counts, meta }) {
 
                     <ResultsLine count={offers.length} noun="offer" onClear={hasFilters ? clear : null} />
 
-                    {offers.length ? (
+                    {loading ? <OfferSkeletons /> : offers.length ? (
                         <div key={`${filters.q}|${filters.mode}`} className="bw-list">
                             {offers.map((o, i) => <OfferRow key={o.id} offer={o} delay={Math.min(i, 4) * 70} />)}
                         </div>
                     ) : (
-                        <Empty title="No offer matches" text="Loosen your filters to see more internships." onClear={hasFilters ? clear : null} />
+                        <Empty
+                            kind="internship"
+                            title={hasFilters ? 'No offer matches' : 'No offers yet'}
+                            text={hasFilters ? 'Loosen your filters to see more internships.' : 'New internship offers will show up here as soon as they are posted.'}
+                            onClear={hasFilters ? clear : null}
+                        />
                     )}
 
                     {!auth.user && (

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import BookCover, { BOOK_CSS } from '@/Components/BookCover';
+import { A3_CSS, Briefcase, Cap, Diploma, Magnifier, OpenBook, PaperPlane } from '@/Components/Art3D';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { generate as traceText } from '@/lib/tig';
@@ -327,25 +329,111 @@ const LAYERS = [
 ];
 const CAP = { y: 310, lift: -250, dl: 0 };
 
-function Stack() {
+/* Each layer is a hardcover book seen from a corner: spine on the left, page edges on the right.
+   It is all vector, so it stays sharp at any size or zoom. */
+const BOOKS = [
+    { title: 'LEARN', dx: -5, hi: '#8A84FF', mid: '#5B54E8', lo: '#2F2A9E', ink: '#FFFFFF' },
+    { title: 'CERTIFY', dx: 7, hi: '#5FDCCF', mid: '#22AFA1', lo: '#0E6D64', ink: '#FFFFFF' },
+    { title: 'APPLY', dx: -6, hi: '#FFDA86', mid: '#F5B436', lo: '#B8770A', ink: '#4A2E00' },
+    { title: 'TALK', dx: 4, hi: '#FFB1C0', mid: '#F4718C', lo: '#B43755', ink: '#FFFFFF' },
+];
+const GOLD = '#FFD77A';
+
+/* a point on the spine (left face) or fore edge (right face): u runs along the edge, d is the depth below the top */
+const spine = (y, u, d) => `${50 + 150 * u} ${y + 55 * u + d}`;
+const edge = (y, u, d) => `${200 + 150 * u} ${y + 55 - 55 * u + d}`;
+const diamond = (y, k = 1) => `M200 ${y - 55 * k} L${200 + 150 * k} ${y} L200 ${y + 55 * k} L${200 - 150 * k} ${y} Z`;
+
+function Book({ y, b, id }) {
+    const quad = (f, u0, u1, d0, d1) => `M${f(y, u0, d0)} L${f(y, u1, d0)} L${f(y, u1, d1)} L${f(y, u0, d1)} Z`;
     return (
-        <svg viewBox="0 0 400 560" className="hm-stack" aria-hidden="true">
-            {LAYERS.map((l) => (
+        <g transform={`translate(${b.dx} 0)`} strokeLinejoin="round">
+            {/* page block */}
+            <path d={quad(edge, 0, 0.975, 5, 27)} fill={`url(#${id}p)`} />
+            {[9.5, 13, 16.5, 20, 23.5].map((d, i) => (
+                <path key={d} d={`M${edge(y, 0.01, d)} L${edge(y, 0.965, d + (i % 2 ? 0.6 : -0.4))}`} stroke="#B9A77E" strokeWidth="0.7" opacity=".75" fill="none" />
+            ))}
+            <path d={quad(edge, 0, 0.975, 5, 9)} fill="#000" opacity=".12" />
+            {/* back cover */}
+            <path d={quad(edge, 0, 1, 26.5, 32)} fill={b.lo} />
+            {/* spine, shaded as a rounded surface */}
+            <path d={`M${spine(y, 0, 0)} L${spine(y, 1, 0)} L${spine(y, 1, 32)} Q125 ${y + 66} ${spine(y, 0, 32)} Q40 ${y + 16} ${spine(y, 0, 0)} Z`} fill={`url(#${id}s)`} />
+            {[0.09, 0.14, 0.86, 0.91].map((u) => <path key={u} d={quad(spine, u, u + 0.018, 1.5, 30.5)} fill={GOLD} opacity=".95" />)}
+            <path d={quad(spine, 0.3, 0.7, 9, 23)} fill="#FFF6E2" />
+            <path d={quad(spine, 0.34, 0.66, 13.4, 15.4)} fill={b.lo} opacity=".85" />
+            <path d={quad(spine, 0.4, 0.6, 18, 19.6)} fill={b.lo} opacity=".5" />
+            {/* front cover: thickness, face, gold frame and its title */}
+            <path d={quad(edge, 0, 1, 0, 5.5)} fill={b.mid} />
+            <path d={`M${edge(y, 0, 5.5)} L${edge(y, 1, 5.5)}`} stroke="rgba(0,0,0,.25)" strokeWidth="1" fill="none" />
+            <path d={diamond(y)} fill={`url(#${id}t)`} stroke={b.hi} strokeWidth="1.2" />
+            <path d={diamond(y, 0.83)} fill="none" stroke={GOLD} strokeWidth="1.4" opacity=".8" />
+            <path d={`M55 ${y} L200 ${y - 53} L345 ${y}`} fill="none" stroke="#fff" strokeWidth="1.6" opacity=".45" />
+            <text transform={`matrix(.939 .344 -.939 .344 200 ${y})`} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, system-ui, sans-serif" fontSize="30" fontWeight="800" letterSpacing="5" fill={b.ink}>{b.title}</text>
+        </g>
+    );
+}
+
+function Stack() {
+    const id = `bk${useId().replace(/:/g, '')}`;
+    const cy = CAP.y;
+    return (
+        <svg viewBox="0 0 400 560" className="hm-stack" aria-hidden="true" shapeRendering="geometricPrecision" textRendering="geometricPrecision">
+            <defs>
+                {BOOKS.map((b, i) => (
+                    <Fragment key={b.title}>
+                        <linearGradient id={`${id}${i}t`} x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stopColor={b.hi} /><stop offset=".55" stopColor={b.mid} /><stop offset="1" stopColor={b.lo} />
+                        </linearGradient>
+                        <linearGradient id={`${id}${i}s`} x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stopColor={b.lo} /><stop offset=".3" stopColor={b.hi} /><stop offset=".62" stopColor={b.mid} /><stop offset="1" stopColor={b.lo} />
+                        </linearGradient>
+                        <linearGradient id={`${id}${i}p`} x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0" stopColor="#E4D5AE" /><stop offset=".5" stopColor="#FFF8E6" /><stop offset="1" stopColor="#EFE2BF" />
+                        </linearGradient>
+                    </Fragment>
+                ))}
+                <linearGradient id={`${id}board`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#4A52A8" /><stop offset=".45" stopColor="#252B6B" /><stop offset="1" stopColor="#121540" />
+                </linearGradient>
+                <linearGradient id={`${id}skull`} x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stopColor="#0E1138" /><stop offset=".4" stopColor="#343B8A" /><stop offset="1" stopColor="#0B0D2C" />
+                </linearGradient>
+                <radialGradient id={`${id}gold`} cx=".35" cy=".3" r=".8">
+                    <stop offset="0" stopColor="#FFF3C4" /><stop offset=".5" stopColor="#FFC247" /><stop offset="1" stopColor="#B97400" />
+                </radialGradient>
+                <radialGradient id={`${id}shadow`}>
+                    <stop offset="0" stopColor="#14173A" stopOpacity=".34" /><stop offset=".65" stopColor="#14173A" stopOpacity=".14" /><stop offset="1" stopColor="#14173A" stopOpacity="0" />
+                </radialGradient>
+            </defs>
+
+            <ellipse cx="200" cy="548" rx="178" ry="30" fill={`url(#${id}shadow)`} />
+
+            {LAYERS.map((l, i) => (
                 <g key={l.y} className="hm-layer" style={{ '--lift': l.lift, '--dl': l.dl }}>
-                    <path d={`M50 ${l.y} L200 ${l.y + 55} L200 ${l.y + 55 + T} L50 ${l.y + T} Z`} fill={l.left} />
-                    <path d={`M350 ${l.y} L200 ${l.y + 55} L200 ${l.y + 55 + T} L350 ${l.y + T} Z`} fill={l.right} />
-                    <path d={`M200 ${l.y - 55} L350 ${l.y} L200 ${l.y + 55} L50 ${l.y} Z`} fill={l.top} stroke="rgba(255,255,255,.55)" strokeWidth="1.5" strokeLinejoin="round" />
-                    <circle cx="200" cy={l.y} r="6" fill="rgba(255,255,255,.75)" />
+                    <Book y={l.y} b={BOOKS[i]} id={`${id}${i}`} />
+                    {/* a ribbon bookmark hanging out of the pages */}
+                    {i === 1 && <path d={`M296 ${l.y + 36} q10 22 2 52 l8 -8 l8 6 q6 -34 -6 -56 Z`} fill="#FF5D7E" />}
                 </g>
             ))}
+
             <g className="hm-layer" style={{ '--lift': CAP.lift, '--dl': CAP.dl }}>
-                <path d={`M135 ${CAP.y + 6} L135 ${CAP.y + 44} Q200 ${CAP.y + 80} 265 ${CAP.y + 44} L265 ${CAP.y + 6} Z`} fill="#232865" />
-                <path d={`M70 ${CAP.y} L200 ${CAP.y + 44} L200 ${CAP.y + 56} L70 ${CAP.y + 12} Z`} fill="#0C0F2E" />
-                <path d={`M330 ${CAP.y} L200 ${CAP.y + 44} L200 ${CAP.y + 56} L330 ${CAP.y + 12} Z`} fill="#151947" />
-                <path d={`M200 ${CAP.y - 44} L330 ${CAP.y} L200 ${CAP.y + 44} L70 ${CAP.y} Z`} fill="#1E2358" stroke="rgba(255,255,255,.4)" strokeWidth="1.5" strokeLinejoin="round" />
-                <circle cx="200" cy={CAP.y} r="7" fill="#FFB938" />
-                <path d={`M200 ${CAP.y} Q290 ${CAP.y - 4} 318 ${CAP.y + 14} L318 ${CAP.y + 60}`} fill="none" stroke="#FFB938" strokeWidth="4.5" strokeLinecap="round" />
-                <rect x="312" y={CAP.y + 58} width="12" height="20" rx="4" fill="#FFB938" />
+                <ellipse cx="200" cy={cy + 68} rx="92" ry="20" fill={`url(#${id}shadow)`} />
+                {/* skull cap */}
+                <path d={`M134 ${cy + 8} C132 ${cy + 38} 138 ${cy + 52} 142 ${cy + 56} Q200 ${cy + 86} 258 ${cy + 56} C262 ${cy + 52} 268 ${cy + 38} 266 ${cy + 8} Z`} fill={`url(#${id}skull)`} />
+                <path d={`M142 ${cy + 47} Q200 ${cy + 76} 258 ${cy + 47}`} fill="none" stroke="#4C54A6" strokeWidth="3" opacity=".8" />
+                {/* board */}
+                <path d={`M68 ${cy} L200 ${cy + 46} L332 ${cy} L332 ${cy + 9} L200 ${cy + 56} L68 ${cy + 9} Z`} fill="#0B0E2E" />
+                <path d={`M200 ${cy - 46} L332 ${cy} L200 ${cy + 46} L68 ${cy} Z`} fill={`url(#${id}board)`} stroke="#6B73C9" strokeWidth="1.4" strokeLinejoin="round" />
+                <path d={`M80 ${cy} L200 ${cy - 42} L320 ${cy}`} fill="none" stroke="#fff" strokeWidth="1.5" opacity=".25" />
+                {/* cord, knot and tassel */}
+                <path d={`M200 ${cy} C244 ${cy - 6} 292 ${cy} 312 ${cy + 8} C320 ${cy + 14} 319 ${cy + 30} 319 ${cy + 50}`} fill="none" stroke="#FFC247" strokeWidth="4" strokeLinecap="round" />
+                <ellipse cx="200" cy={cy} rx="12" ry="7" fill={`url(#${id}gold)`} />
+                <g className="hm-tassel">
+                    {[-9, -6.5, -4, -1.5, 1.5, 4, 6.5, 9].map((o, i) => (
+                        <path key={o} d={`M${319 + o * 0.35} ${cy + 60} Q${319 + o * 0.9} ${cy + 76} ${319 + o * 1.35} ${cy + 94 + (i % 3) * 2}`} fill="none" stroke={i % 2 ? '#FFC247' : '#E59A10'} strokeWidth="2.4" strokeLinecap="round" />
+                    ))}
+                    <rect x="312" y={cy + 50} width="14" height="13" rx="5" fill={`url(#${id}gold)`} />
+                </g>
             </g>
         </svg>
     );
@@ -613,7 +701,7 @@ function Courses({ courses, rows }) {
                     <div className="hm-cgrid">
                         <div className="hm-cwrap feat" data-rv data-pop style={{ '--d': '0ms' }}>
                             <Link href={route('catalog.course', first.id)} className="hm-cfeat" style={style(first)}>
-                                <div className="hm-cnum"><b>{first.lessons}</b><span>lessons</span></div>
+                                <div className="hm-cbook"><BookCover category={first.category} lessons={first.lessons} /></div>
                                 <div className="hm-cpills"><span>{first.category}</span><span className="g">{first.level}</span></div>
                                 <h3 className="hm-h">{first.title}</h3>
                                 <p>{first.description}</p>
@@ -629,7 +717,7 @@ function Courses({ courses, rows }) {
                         {rest.map((c, k) => (
                             <div key={c.id} className="hm-cwrap" data-rv data-pop style={{ '--d': `${(k + 1) * 130}ms` }}>
                                 <Link href={route('catalog.course', c.id)} className="hm-crow" style={style(c)}>
-                                    <span className="hm-cbadge"><b>{c.lessons}</b><small>lessons</small></span>
+                                    <span className="hm-cbadge"><BookCover category={c.category} lessons={c.lessons} /></span>
                                     <div className="hm-cbody">
                                         <small>{c.category} · {c.level}</small>
                                         <h3>{c.title}</h3>
@@ -658,6 +746,7 @@ function Internships({ places, offers, stats }) {
         <section data-sec data-dark="1" className="hm-sec hm-dark hm-intern">
             <div className="hm-c hm-wrap hm-intern-grid">
                 <div className="hm-intern-left">
+                    <div className="hm-case" data-rv><Briefcase /></div>
                     <p className="hm-eyebrow" data-rv><i /> Internships open right now in</p>
                     <h2 key={i} className="hm-h hm-place hm-pop"><em>{places[i]}</em></h2>
                     <p className="hm-lead" data-rv>The offers we would take a train for.</p>
@@ -704,14 +793,17 @@ function HowItWorks() {
                 <p className="hm-eyebrow" data-rv><i /> How it works</p>
                 <h2 className="hm-h hm-title" data-tig="">Four steps, <em>no maze.</em></h2>
                 <ol className="hm-how-list">
-                    <span className="hm-how-line" aria-hidden="true" />
-                    {HOW.map(([n, t, d], i) => (
+                                        {HOW.map(([n, t, d], i) => {
+                        const Pic = [Magnifier, OpenBook, Diploma, PaperPlane][i];
+                        return (
                         <li key={n} data-rv style={{ '--d': `${120 + i * 110}ms` }}>
+                            <div className="hm-how-art"><Pic /></div>
                             <b>{n}</b>
                             <h3>{t}</h3>
                             <p>{d}</p>
                         </li>
-                    ))}
+                        );
+                    })}
                 </ol>
             </div>
         </section>
@@ -781,6 +873,7 @@ function Chat() {
                 </div>
 
                 <div className="hm-phone" data-rv style={{ '--d': '120ms' }}>
+                    <div className="hm-plane"><PaperPlane /></div>
                     <div className="hm-phone-top"><i /> <b>Junior Frontend Intern</b><span>In review</span></div>
                     <p className="hm-bub me b1">Hi! Is the internship open to second-year students?</p>
                     <p className="hm-bub you b2">Yes. Send your CV and a short message and I will reply here.</p>
@@ -796,6 +889,7 @@ function Closing() {
     return (
         <section data-sec data-dark="1" className="hm-sec hm-dark hm-closing">
             <div className="hm-c hm-wrap hm-center">
+                <div className="hm-cap3d" data-rv><Cap /></div>
                 <p className="hm-eyebrow" data-rv><i /> Ready when you are</p>
                 <h2 className="hm-h hm-bigtitle" data-tig="">Start with<br /><em>a first lesson.</em></h2>
                 <div className="hm-actions center" data-rv style={{ '--d': '200ms' }}>
@@ -838,6 +932,23 @@ function useTrace(rootRef) {
     }, []);
 }
 
+
+const ART_CSS = `
+html[data-theme="dark"] .hm-how-list li b{background:#FFB938;color:#14173A}
+.hm-cfeat{position:relative}
+.hm-cbook{position:absolute;right:1.6rem;top:1.4rem;height:12.5rem;pointer-events:none}
+.hm-cfeat h3,.hm-cfeat p,.hm-cfeat .hm-by{max-width:calc(100% - 11rem)}
+.hm-cbadge{background:none!important;width:4.6rem!important;height:5.6rem!important;padding:0!important;display:flex!important;justify-content:center}
+.hm-how-list li b{margin-top:.4rem;width:2.4rem!important;height:2.4rem!important}
+.hm-how-art{width:11rem;max-width:100%;margin-bottom:.4rem;transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+.hm-how-list li:hover .hm-how-art{transform:translateY(-6px) rotate(-3deg) scale(1.05)}
+.hm-case{width:11rem;margin:0 0 1.2rem}
+.hm-cap3d{width:15rem;margin:0 auto 1.6rem}
+.hm-phone{position:relative}
+.hm-plane{position:absolute;right:-3.2rem;top:-6.4rem;width:9.5rem;pointer-events:none;z-index:2}
+@media(max-width:700px){.hm-cbook{position:static;height:10rem;display:flex;justify-content:center;margin-bottom:.8rem}.hm-cfeat h3,.hm-cfeat p,.hm-cfeat .hm-by{max-width:none}.hm-plane{right:-.4rem;width:6.5rem;top:-4.6rem}.hm-case{width:8rem}.hm-cap3d{width:11rem}}
+`;
+
 export default function Home({ stats, featured, offers, categories, places }) {
     const root = useRef(null);
     const canvas = useRef(null);
@@ -866,7 +977,7 @@ export default function Home({ stats, featured, offers, categories, places }) {
                     href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
                 />
             </Head>
-            <style>{CSS}</style>
+            <style>{CSS}{ART_CSS}{BOOK_CSS}{A3_CSS}</style>
 
             <div ref={root} className="hm-root">
                 <canvas ref={canvas} className="hm-canvas" aria-hidden="true" />
@@ -954,7 +1065,7 @@ const CSS = `
 @keyframes hm-float{0%,100%{translate:0 0}50%{translate:0 -14px}}
 .hm-stackbox{position:relative;width:min(34vw,380px);aspect-ratio:400/560}
 .hm-stackbox.big{width:min(38vw,400px)}
-.hm-stack{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 26px 30px rgba(20,23,58,.22))}
+.hm-stack{display:block;width:100%;height:100%;overflow:visible}.hm-tassel{transform-box:view-box;transform-origin:319px 362px;animation:hm-tassel 4s ease-in-out infinite}@keyframes hm-tassel{0%,100%{transform:rotate(5deg)}50%{transform:rotate(-6deg)}}@media(prefers-reduced-motion:reduce){.hm-tassel{animation:none}}
 .hm-layer{transform:translateY(calc(var(--lift)*clamp(0,(var(--e,0) - var(--dl))/.58,1)*1px))}
 .hm-hero-art .hm-layer{transform:none}
 

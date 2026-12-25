@@ -1,3 +1,4 @@
+import { A3_CSS, PaperPlane } from '@/Components/Art3D';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AppLayout from '@/Layouts/AppLayout';
@@ -90,32 +91,10 @@ function Slab({ i, top, side, dark }) {
 
 /** Four layers that turn and breathe apart, tilting a little toward the cursor. */
 function Stack3D() {
-    const ref = useRef(null);
-    useEffect(() => {
-        const el = ref.current;
-        if (!el || !fine() || reduced()) return undefined;
-        let raf = 0, tx = 0, ty = 0, x = 0, y = 0;
-        const loop = () => {
-            x += (tx - x) * 0.07; y += (ty - y) * 0.07;
-            el.style.setProperty('--px', x.toFixed(3)); el.style.setProperty('--py', y.toFixed(3));
-            raf = (Math.abs(tx - x) + Math.abs(ty - y) > 0.002) ? requestAnimationFrame(loop) : 0;
-        };
-        const move = (e) => {
-            tx = (e.clientX / window.innerWidth - 0.5) * 2; ty = (e.clientY / window.innerHeight - 0.5) * 2;
-            if (!raf) raf = requestAnimationFrame(loop);
-        };
-        window.addEventListener('pointermove', move, { passive: true });
-        return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', move); };
-    }, []);
     return (
-        <div ref={ref} className="mc-scene" aria-hidden="true">
-            <div className="mc-tilt"><div className="mc-float"><div className="mc-stack">
-                <Slab i={0} top="#6A63F5" side="#4B45E8" dark="#3B35C4" />
-                <Slab i={1} top="#2EC4B6" side="#1FA396" dark="#12857A" />
-                <Slab i={2} top="#FFC857" side="#F2AE2E" dark="#D9930F" />
-                <Slab i={3} top="#FF8FA3" side="#E9647F" dark="#C23F5B" />
-            </div></div></div>
-            <span className="mc-shadow" />
+        <div className="mc-scene" aria-hidden="true">
+            <style>{A3_CSS}</style>
+            <div className="mc-art"><PaperPlane /></div>
         </div>
     );
 }
@@ -486,6 +465,7 @@ const CSS = `
 
 /* 3D layers */
 .mc-scene{position:relative;height:17rem;perspective:1100px;display:grid;place-items:center;margin-top:2.6rem}
+.mc-scene .mc-art{width:100%;max-width:17rem}
 .mc-tilt{transform-style:preserve-3d;transform:rotateX(calc(var(--py,0) * -7deg)) rotateY(calc(var(--px,0) * 9deg))}
 .mc-float{transform-style:preserve-3d;animation:mc-hover 6s ease-in-out infinite}
 @keyframes mc-hover{0%,100%{transform:translateY(-6px)}50%{transform:translateY(12px)}}
