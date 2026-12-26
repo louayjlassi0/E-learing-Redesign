@@ -11,25 +11,22 @@ export default function ForgotPassword({ status }) {
     };
 
     return (
-        <AuthLayout>
+        <AuthLayout card={{ placeholder: 'It happens', email: data.email, busy: processing, stamp: status ? 'Link sent' : 'Locked out', backTitle: 'No worries', backText: 'A reset link gets you back in.' }}>
             <Head title="Forgot password" />
-            <h2 className="text-4xl font-semibold">Forgot your password?</h2>
-            <p className="mt-2 text-graphite-600">No problem. Enter your email and we will send you a link to choose a new one.</p>
+            <h2>Lost your <em>password?</em></h2>
+            <p className="au-sub">Enter your email and we will send you a link to choose a new one.</p>
 
-            {status && <div className="mt-6 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3 text-sm text-mist-900" role="status">{status}</div>}
+            {status && <div className="au-note" role="status">{status}</div>}
 
-            <form onSubmit={submit} className="mt-8">
+            <form onSubmit={submit}>
                 <Field id="email" label="Email" error={errors.email}>
                     <input id="email" type="email" value={data.email} autoFocus required autoComplete="username"
-                        className={cx('input', errors.email && 'border-rose-500')} onChange={(e) => setData('email', e.target.value)} />
+                        className={cx('input', errors.email && 'bad')} onChange={(e) => setData('email', e.target.value)} />
                 </Field>
-                <button className="btn btn-primary w-full py-2.5" disabled={processing}>Email me a reset link</button>
+                <button className="au-go" disabled={processing}>Email me a reset link <i aria-hidden="true">→</i></button>
             </form>
 
-            <p className="mt-8 text-center text-graphite-600">
-                Remembered it?{' '}
-                <Link href={route('login')} className="font-semibold text-coral-700 hover:underline">Back to sign in</Link>
-            </p>
+            <p className="au-alt">Remembered it? <Link href={route('login')} className="au-link">Back to sign in</Link></p>
         </AuthLayout>
     );
 }

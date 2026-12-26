@@ -2,7 +2,8 @@ import { useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import PublicLayout from '@/Layouts/PublicLayout';
 import { useLiveSearch } from '@/Components/Catalog';
-import { BrowseHero, BrowsePage, OfferSkeletons, useLoading, Chip, CtaBand, Empty, FilterBar, OfferRow, ResultsLine, SearchField } from '@/Components/Browse';
+import { BrowsePage, useLoading, Chip, CtaBand, Empty, FilterBar, ResultsLine, SearchField } from '@/Components/Browse';
+import { DeparturesHero, PassSkeletons, Passes } from '@/Components/Departures';
 
 const MODES = [
     ['All', null],
@@ -42,17 +43,9 @@ export default function Internships({ offers, filters, counts, meta }) {
         <PublicLayout>
             <Head title="Internship offers" />
             <BrowsePage>
-                <BrowseHero
-                    eyebrow="Internships"
-                    title="Find your next"
-                    italic="internship."
-                    text="Offers posted by teachers and partner companies. Send your CV and talk directly with the person who posted it."
-                    figures={[[meta.offers, 'open offers'], [meta.companies, 'companies'], [meta.places, 'places']]}
-                    art="route"
-                    cta={{ href: '#results', label: 'See all offers' }}
-                >
+                <DeparturesHero offers={offers} meta={meta}>
                     <SearchField value={q} onChange={setQ} placeholder="Search by role, company or skill" label="Search internships" />
-                </BrowseHero>
+                </DeparturesHero>
 
                 <div className="bw-wrap bw-body">
                     <FilterBar>
@@ -65,10 +58,8 @@ export default function Internships({ offers, filters, counts, meta }) {
 
                     <ResultsLine count={offers.length} noun="offer" onClear={hasFilters ? clear : null} />
 
-                    {loading ? <OfferSkeletons /> : offers.length ? (
-                        <div key={`${filters.q}|${filters.mode}`} className="bw-list">
-                            {offers.map((o, i) => <OfferRow key={o.id} offer={o} delay={Math.min(i, 4) * 70} />)}
-                        </div>
+                    {loading ? <PassSkeletons /> : offers.length ? (
+                        <Passes key={`${filters.q}|${filters.mode}`} offers={offers} />
                     ) : (
                         <Empty
                             kind="internship"

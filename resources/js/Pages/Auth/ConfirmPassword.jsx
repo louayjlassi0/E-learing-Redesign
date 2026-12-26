@@ -1,27 +1,31 @@
-import { Head, useForm } from '@inertiajs/react';
-import AuthLayout from '@/Layouts/AuthLayout';
-import { Field, cx } from '@/Components/UI';
+import { useState } from 'react';
+import { Head, useForm, usePage } from '@inertiajs/react';
+import AuthLayout, { PasswordInput } from '@/Layouts/AuthLayout';
+import { Field } from '@/Components/UI';
 
 export default function ConfirmPassword() {
+    const user = usePage().props.auth?.user;
+    const [secret, setSecret] = useState(false);
+    const [bump, setBump] = useState(0);
     const { data, setData, post, processing, errors, reset } = useForm({ password: '' });
 
     const submit = (e) => {
         e.preventDefault();
-        post(route('password.confirm'), { onFinish: () => reset('password') });
+        post(route('password.confirm'), { onError: () => setBump((b) => b + 1), onFinish: () => reset('password') });
     };
 
     return (
-        <AuthLayout>
+        <AuthLayout card={{ name: user?.name, email: user?.email, role: user?.role, photo: user?.avatar, back: secret, password: data.password, busy: processing, bump, stamp: 'Secure area' }}>
             <Head title="Confirm password" />
-            <h2 className="text-4xl font-semibold">Confirm your password</h2>
-            <p className="mt-2 text-graphite-600">This is a secure area. Please confirm your password before you continue.</p>
+            <h2>Just <em>checking.</em></h2>
+            <p className="au-sub">This is a secure area. Confirm your password before you continue.</p>
 
-            <form onSubmit={submit} className="mt-8">
+            <form onSubmit={submit}>
                 <Field id="password" label="Password" error={errors.password}>
-                    <input id="password" type="password" value={data.password} autoFocus required autoComplete="current-password"
-                        className={cx('input', errors.password && 'border-rose-500')} onChange={(e) => setData('password', e.target.value)} />
+                    <PasswordInput id="password" value={data.password} autoFocus autoComplete="current-password" invalid={errors.password}
+                        onActive={setSecret} onChange={(v) => setData('password', v)} />
                 </Field>
-                <button className="btn btn-primary w-full py-2.5" disabled={processing}>Confirm</button>
+                <button className="au-go" disabled={processing}>Confirm <i aria-hidden="true">→</i></button>
             </form>
         </AuthLayout>
     );

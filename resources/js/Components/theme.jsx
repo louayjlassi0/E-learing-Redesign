@@ -7,11 +7,12 @@ const KEY = 'stepwise-theme';
  * expanding circle (View Transitions API, with an overlay fallback for older browsers).
  *
  * The dark palette is generated from the site's own stylesheets: every light surface,
- * dark text colour and border is re-mapped to a navy dark equivalent, pastel tints become
- * deep tints of the same hue, and accent colours (indigo, amber, teal) stay as they are.
+ * dark text colour and border is re-mapped to a charcoal equivalent (near-black page,
+ * clearly lighter cards, near-white text), pastel tints become deep tints of the same hue,
+ * and accent colours (indigo, amber, teal, coral) stay as they are.
  */
 const SEL = 'html[data-theme="dark"]';
-const NAVY_HUE = 232;
+const NAVY_HUE = 235;
 
 function parse(v) {
     let m = v.match(/^#([0-9a-f]{3,8})$/i);
@@ -50,26 +51,30 @@ function remap(c, kind) {
     const x = toHsl(c);
     const a = c.a;
     if (kind === 'text') {
-        if (x.l < 0.45) return hsl(x.chroma < 0.1 ? NAVY_HUE : x.h, Math.min(x.s, 0.45) * 0.8, 0.9 - x.l * 0.25, a);
-        if (x.l < 0.7 && x.s > 0.4) return hsl(x.h, Math.min(x.s, 0.9), 0.74, a);
+        const vivid = x.s > 0.5 && x.chroma > 0.25;
+        if (x.l < 0.7 && vivid) return hsl(x.h, 0.95, x.h > 200 && x.h < 290 ? 0.77 : 0.66, a);
+        if (x.l < 0.3) return hsl(NAVY_HUE, 0.3, 0.96, a);                                  // headings and body
+        if (x.l < 0.75) return hsl(x.chroma < 0.2 ? NAVY_HUE : x.h, x.chroma < 0.2 ? 0.22 : 0.5, 0.8, a); // secondary
         return null;
     }
     if (kind === 'border') {
         if (x.l < 0.35 || x.chroma < 0.08 && x.l > 0.75) {
-            const al = a == null ? (x.l < 0.35 ? 0.85 : 0.16) : a;
+            const al = a == null ? (x.l < 0.35 ? 0.85 : 0.18) : Math.min(1, Number.parseFloat(a) * (x.l < 0.35 ? 1.6 : 1));
             return x.l < 0.35 && a == null ? hsl(NAVY_HUE, 0.3, 0.82) : `rgb(255 255 255 / ${al})`;
         }
-        if (x.l > 0.75) return hsl(x.h, 0.35, 0.3, a);
+        if (x.l > 0.75) return hsl(x.h, 0.45, 0.38, a);
         return null;
     }
     // surfaces
     if (x.l > 0.75) {
+        // Bright accent colours (coral dots, amber chips) are not surfaces: leave them alone
+        if (x.chroma >= 0.25 && x.l < 0.86) return null;
         if (x.chroma < 0.1) {
-            // white and cream: page sits lower than cards, so cards read as raised
-            const lift = Math.max(0, x.l - 0.9);
-            return hsl(NAVY_HUE, 0.42, 0.075 + lift * 1.5 + (x.l > 0.985 ? 0.02 : 0), a);
+            // The page is near-black and white cards sit clearly above it
+            if (x.l > 0.985) return hsl(NAVY_HUE, 0.26, 0.17, a);
+            return hsl(NAVY_HUE, 0.26, 0.075 + Math.max(0, x.l - 0.9) * 0.5, a);
         }
-        return hsl(x.h, Math.min(x.s, 0.6) * 0.62, 0.2, a);
+        return hsl(x.h, Math.min(x.s, 0.75) * 0.7, 0.23, a);
     }
     return null;
 }
@@ -245,11 +250,22 @@ function schedule() {
 
 /* Fixes that need a human eye: places where the same variable is used both as text and as a fill. */
 const EXTRA = `
-${SEL}{color-scheme:dark;background:#0B0E26}
-${SEL} .hm-root{--indigo:#9C97FF;--muted:rgba(232,233,250,.72);--line:rgba(255,255,255,.14)}
+${SEL}{color-scheme:dark;background:#0F1019}
+/* light buttons that sit on dark panels stay light */
+${SEL} .hm-root .hm-crow .hm-go,${SEL} .hm-root .hm-cfeat .hm-go{background:#F4F4FB !important;color:#14173A !important}
+${SEL} .hm-root .hm-crow:hover .hm-go,${SEL} .hm-root .hm-cfeat:hover .hm-go{background:#F0B44C !important}
+${SEL} .sv-streak{background:linear-gradient(120deg,#3A2D12,#4A3514) !important;border:1px solid rgba(255,206,110,.28)}
+${SEL} .sv-streak b{color:#FFF4DA !important}
+${SEL} .sv-streak small{color:#FFCE6E !important}
+${SEL} .sv-streak p{color:#F3E3BF !important}
+${SEL} .mc-btn.is-cream,${SEL} .tx-go,${SEL} .ad-go{background:#FBF6EA !important;color:#14173A !important}
+/* small dark dots and italic accents that would disappear */
+${SEL} .bw-chip i[style*="20, 23, 58"],${SEL} .bw-chip i[style*="#14173A"]{background:#D5D7F2 !important}
+${SEL} .dt h2 em,${SEL} .dt h3 em{color:#A9A4FF}
+${SEL} .hm-root{--indigo:#9C97FF;--muted:rgba(244,244,251,.8);--line:rgba(255,255,255,.18)}
 ${SEL} [data-swc="dark"]{color:#14173A !important}
-${SEL} [data-swc="light"]{color:#E8E9FA !important}
-${SEL} .dt{--ink:#E8E9FA;--cream:#0F1230}
+${SEL} [data-swc="light"]{color:#F4F4FB !important}
+${SEL} .dt{--ink:#F4F4FB;--cream:#11121C}
 ${SEL} .dt-hero{background:#14173A}
 ${SEL} .hm-btn-fill{color:#14173A}
 ${SEL} .hm-phone-top span{color:#FFC857}
@@ -311,7 +327,7 @@ export function switchTheme(x, y) {
     const d = document.createElement('div');
     d.className = 'tg-fx';
     const size = r * 2;
-    Object.assign(d.style, { width: `${size}px`, height: `${size}px`, left: `${x - r}px`, top: `${y - r}px`, background: next === 'dark' ? '#0B0E26' : '#FBF6EA' });
+    Object.assign(d.style, { width: `${size}px`, height: `${size}px`, left: `${x - r}px`, top: `${y - r}px`, background: next === 'dark' ? '#0F1019' : '#FBF6EA' });
     document.body.appendChild(d);
     const a = d.animate([{ transform: 'scale(0)' }, { transform: 'scale(1)' }], { duration: 800, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' });
     a.onfinish = () => {
